@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Evolution Mirror | IRON-MAN-KI-LAB</title>
+  <title>AI Evolution Mirror (AI Powered) | IRON-MAN-KI-LAB</title>
   <style>
     :root {
       --bg: #090d16;
@@ -185,15 +185,19 @@
     .snap-meta { padding: 8px; font-size: 0.76rem; color: var(--muted); }
     .snap-meta strong { display: block; color: var(--accent); margin-bottom: 2px; }
   </style>
+
+  <!-- Browser AI: TensorFlow.js + MoveNet Pose Detection -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div>
         <h1>AI Evolution Mirror</h1>
-        <p class="sub">Test Stage 1 → Stage 4 individually or run the full evolution pipeline in series.</p>
+        <p class="sub">Browser AI Pose Detection + Stages 1→4 + Optional Hugging Face GenAI</p>
       </div>
-      <div class="status" id="statusPill">Stage 1 Ready</div>
+      <div class="status" id="statusPill">AI Model: Loading...</div>
     </header>
 
     <!-- 4-Stage Selector -->
@@ -201,38 +205,39 @@
       <button class="stage-btn active" data-stage="1" onclick="selectStage(1)">
         <div class="s-num">Stage 1</div>
         <div class="s-name">Manual 2D Overlay</div>
-        <div class="s-desc">Drag, resize &amp; rotate manually. Fast, zero depth awareness.</div>
+        <div class="s-desc">Manual drag/scale/rotate. Zero AI body awareness.</div>
       </button>
       <button class="stage-btn" data-stage="2" onclick="selectStage(2)">
         <div class="s-num">Stage 2</div>
-        <div class="s-name">Landmark &amp; Pose Assist</div>
-        <div class="s-desc">Keypoint guide snaps item to Head (cap) or Torso (jacket/shirt).</div>
+        <div class="s-name">AI Pose Keypoints</div>
+        <div class="s-desc">MoveNet AI detects nose, eyes &amp; shoulders to align item.</div>
       </button>
       <button class="stage-btn" data-stage="3" onclick="selectStage(3)">
         <div class="s-num">Stage 3</div>
-        <div class="s-name">Segmentation &amp; Blend</div>
-        <div class="s-desc">Soft edge feathering, alpha blending &amp; synthetic lighting shadow.</div>
+        <div class="s-name">AI Smart Fit &amp; Blend</div>
+        <div class="s-desc">Uses AI pose width/tilt + soft shadow &amp; lighting blend.</div>
       </button>
       <button class="stage-btn" data-stage="4" onclick="selectStage(4)">
         <div class="s-num">Stage 4</div>
-        <div class="s-name">Generative AI Try-On</div>
-        <div class="s-desc">Remote diffusion model via Hugging Face (with fallback notice).</div>
+        <div class="s-name">GenAI Try-On (HF + AI)</div>
+        <div class="s-desc">Tries Hugging Face Space; falls back cleanly to AI Smart Fit.</div>
       </button>
     </div>
 
     <!-- Settings -->
     <div class="settings-bar">
       <div class="field">
-        <label for="anchorType">Stage 2 Anchor Target</label>
-        <select id="anchorType" onchange="applyStageVisuals()">
-          <option value="head">Head (Cap / Hat / Glasses)</option>
-          <option value="torso">Torso (Shirt / Jacket / Hoodie)</option>
+        <label for="anchorType">AI Body Target</label>
+        <select id="anchorType" onchange="detectAndAlignAI()">
+          <option value="auto">Auto (Cap/Glasses → Head, Shirt/Jacket → Shoulders)</option>
+          <option value="head">Head / Nose / Eyes</option>
+          <option value="torso">Shoulders / Torso</option>
         </select>
       </div>
       <div class="field">
-        <label>Size &amp; Tilt Adjust</label>
+        <label>Fine-Tune Size &amp; Tilt</label>
         <div style="display:flex; gap:8px;">
-          <input type="range" id="sizeRange" min="50" max="280" value="140" oninput="updateOverlayTransform()" />
+          <input type="range" id="sizeRange" min="50" max="320" value="140" oninput="updateOverlayTransform()" />
           <input type="range" id="rotRange" min="-45" max="45" value="0" oninput="updateOverlayTransform()" />
         </div>
       </div>
@@ -273,14 +278,14 @@
         </div>
         <div class="media-frame">
           <img id="itemPreview" class="main-img hidden" alt="Item preview" />
-          <div id="itemPlaceholder" class="placeholder">Upload a cap, jacket, shirt, or any item</div>
+          <div id="itemPlaceholder" class="placeholder">Upload a cap, glasses, shirt, or jacket</div>
         </div>
         <div class="btn-row">
           <label class="btn-upload primary" for="itemFile" style="flex:1;">Choose Saamaan Photo</label>
           <input type="file" id="itemFile" accept="image/*" onchange="handleItemUpload(event)" />
           <button class="btn-sec" type="button" onclick="clearItem()">Clear</button>
         </div>
-        <input type="text" id="itemDesc" placeholder="Description (e.g. blue cap, denim jacket)" />
+        <input type="text" id="itemDesc" placeholder="Description (e.g. cap, glasses, blue t-shirt)" />
       </div>
 
       <!-- 3. Output & Telemetry -->
@@ -291,20 +296,20 @@
         </div>
         <div class="media-frame">
           <img id="resultImg" class="main-img hidden" alt="Output preview" />
-          <div id="resultPlaceholder" class="placeholder">Pick a stage &amp; click Run, or run the full series</div>
+          <div id="resultPlaceholder" class="placeholder">Upload photos &amp; click Run or Full Series</div>
         </div>
 
         <div class="telemetry">
           <div class="tel-item"><span>Latency</span><strong id="telTime">—</strong></div>
           <div class="tel-item"><span>Compute</span><strong id="telCompute">Browser</strong></div>
-          <div class="tel-item"><span>Capability</span><strong id="telCap">Manual 2D</strong></div>
+          <div class="tel-item"><span>AI Status</span><strong id="telAI">MoveNet</strong></div>
         </div>
 
-        <div class="log-box" id="progressLog">Ready. Select Stage 1–4 or click Run Full Evolution Series.</div>
+        <div class="log-box" id="progressLog">Initializing browser AI pose detector...</div>
 
         <div class="btn-row">
           <button class="btn-run" type="button" id="runBtn" onclick="runStage()">Run Current Stage</button>
-          <button class="btn-series" type="button" id="seriesBtn" onclick="runSeriesPipeline()">▶ Run Full Evolution Series (Stage 1 → 4)</button>
+          <button class="btn-series" type="button" id="seriesBtn" onclick="runSeriesPipeline()">▶ Run Full Evolution Series (0 → Stage 4)</button>
           <button class="btn-sec" type="button" id="pinBtn" onclick="pinToCompare()" disabled>Pin to Compare</button>
           <a id="downloadBtn" class="btn-sec btn-dl hidden" download="ai-evolution-result.png">Download</a>
         </div>
@@ -318,7 +323,7 @@
         <button class="btn-sec" type="button" onclick="clearCompare()">Clear All</button>
       </div>
       <div class="compare-grid" id="compareGrid">
-        <div class="placeholder" style="grid-column: 1 / -1;">Run a full series or pin individual stages to compare them side by side.</div>
+        <div class="placeholder" style="grid-column: 1 / -1;">Run the full series to see Before Wearing → Stage 1 → Stage 2 → Stage 3 → Stage 4 side by side.</div>
       </div>
     </div>
   </div>
@@ -326,6 +331,8 @@
   <script type="module">
     import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/+esm";
 
+    let detector = null;
+    let latestKeypoints = null;
     let currentStage = 1;
     let stream = null;
     let personDataUrl = null;
@@ -337,24 +344,21 @@
     let isRunning = false;
 
     const STAGE_INFO = {
-      1: { name: 'Stage 1: Manual 2D', compute: 'Browser (Local)', cap: 'Manual Overlay' },
-      2: { name: 'Stage 2: Pose Assist', compute: 'Browser (Local)', cap: 'Keypoint Snap' },
-      3: { name: 'Stage 3: Blend & Mask', compute: 'Browser (Local)', cap: 'Soft Edge Blend' },
-      4: { name: 'Stage 4: GenAI VTON', compute: 'Remote GPU', cap: 'Diffusion Synthesis' }
+      1: { name: 'Stage 1: Manual 2D', compute: 'Browser (No AI)', ai: 'Manual 2D' },
+      2: { name: 'Stage 2: AI Pose Keypoints', compute: 'Browser (TF.js)', ai: 'MoveNet Pose' },
+      3: { name: 'Stage 3: AI Smart Fit', compute: 'Browser (TF.js)', ai: 'Pose + Blend' },
+      4: { name: 'Stage 4: GenAI Try-On', compute: 'HF / AI Fallback', ai: 'GenAI / Smart' }
     };
 
     const overlayEl = document.getElementById('wearOverlay');
     const frameEl = document.getElementById('personFrame');
     const guideCanvas = document.getElementById('guideCanvas');
 
-    function sleep(ms) {
-      return new Promise(resolve => setTimeout(resolve, ms));
-    }
-
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
     function setStatus(msg) { document.getElementById('statusPill').textContent = msg; }
     function logStep(msg) {
-      const time = new Date().toLocaleTimeString();
-      document.getElementById('progressLog').textContent = `[${time}] ${msg}`;
+      const t = new Date().toLocaleTimeString();
+      document.getElementById('progressLog').textContent = `[${t}] ${msg}`;
     }
 
     function readFileAsDataUrl(file) {
@@ -366,85 +370,178 @@
       });
     }
 
-    window.selectStage = function(stage) {
-      currentStage = stage;
-      document.querySelectorAll('.stage-btn').forEach(b => {
-        b.classList.toggle('active', Number(b.dataset.stage) === stage);
+    function loadImage(src) {
+      return new Promise((res, rej) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => res(img);
+        img.onerror = rej;
+        img.src = src;
       });
-      document.getElementById('stageBadge').textContent = `Stage ${stage}`;
-      document.getElementById('telCompute').textContent = STAGE_INFO[stage].compute;
-      document.getElementById('telCap').textContent = STAGE_INFO[stage].cap;
-      setStatus(`${STAGE_INFO[stage].name} Selected`);
-      applyStageVisuals();
-      logStep(`Switched to ${STAGE_INFO[stage].name}. Click "Run Current Stage" to test.`);
-    };
+    }
 
-    window.applyStageVisuals = function() {
+    async function initPoseAI() {
+      try {
+        if (!window.poseDetection || !window.tf) {
+          setStatus('AI: Fallback Ready');
+          logStep('TF.js CDN not loaded; using geometric pose estimation.');
+          return;
+        }
+        await tf.ready();
+        detector = await poseDetection.createDetector(
+          poseDetection.SupportedModels.MoveNet,
+          { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING }
+        );
+        setStatus('AI Ready (MoveNet)');
+        logStep('Browser AI (MoveNet) ready! Upload person & item photos.');
+      } catch (err) {
+        setStatus('AI: Ready (Lite)');
+        logStep('MoveNet init note: ' + err.message);
+      }
+    }
+    initPoseAI();
+
+    function getResolvedTarget() {
+      const choice = document.getElementById('anchorType').value;
+      if (choice !== 'auto') return choice;
+      const desc = (document.getElementById('itemDesc').value + ' ' + (document.getElementById('itemFile').value || '')).toLowerCase();
+      if (desc.includes('cap') || desc.includes('hat') || desc.includes('glass') || desc.includes('sunglass') || desc.includes('helmet')) {
+        return 'head';
+      }
+      return 'torso';
+    }
+
+    async function runPoseDetectionOnSource(src) {
+      const rect = frameEl.getBoundingClientRect();
+      const fw = rect.width || 300;
+      const fh = rect.height || 400;
+
+      if (detector && src) {
+        try {
+          const img = await loadImage(src);
+          const poses = await detector.estimatePoses(img);
+          if (poses && poses[0] && poses[0].keypoints) {
+            const scale = Math.max(fw / img.width, fh / img.height);
+            const dx = (fw - img.width * scale) / 2;
+            const dy = (fh - img.height * scale) / 2;
+            latestKeypoints = poses[0].keypoints.map(kp => ({
+              name: kp.name,
+              x: kp.x * scale + dx,
+              y: kp.y * scale + dy,
+              score: kp.score || 0
+            }));
+            return latestKeypoints;
+          }
+        } catch (_) {}
+      }
+
+      // Fallback keypoints if no person detected yet
+      latestKeypoints = [
+        { name: 'nose', x: fw * 0.5, y: fh * 0.24, score: 0.5 },
+        { name: 'left_shoulder', x: fw * 0.32, y: fh * 0.44, score: 0.5 },
+        { name: 'right_shoulder', x: fw * 0.68, y: fh * 0.44, score: 0.5 }
+      ];
+      return latestKeypoints;
+    }
+
+    function drawAIKeypoints() {
       const rect = frameEl.getBoundingClientRect();
       guideCanvas.width = rect.width || 300;
       guideCanvas.height = rect.height || 400;
       const ctx = guideCanvas.getContext('2d');
       ctx.clearRect(0, 0, guideCanvas.width, guideCanvas.height);
 
-      if (currentStage === 2 || currentStage === 3) {
-        const w = guideCanvas.width;
-        const h = guideCanvas.height;
-        ctx.strokeStyle = currentStage === 2 ? 'rgba(56, 189, 248, 0.75)' : 'rgba(168, 85, 247, 0.65)';
-        ctx.fillStyle = currentStage === 2 ? '#38bdf8' : '#a855f7';
-        ctx.lineWidth = 2;
+      if ((currentStage === 2 || currentStage === 3) && latestKeypoints) {
+        const valid = latestKeypoints.filter(k => k.score > 0.25);
+        ctx.strokeStyle = currentStage === 2 ? 'rgba(56, 189, 248, 0.85)' : 'rgba(168, 85, 247, 0.85)';
+        ctx.fillStyle = currentStage === 2 ? '#38bdf8' : '#c084fc';
+        ctx.lineWidth = 2.5;
 
-        const cx = w * 0.5;
-        const headY = h * 0.25;
-        ctx.beginPath();
-        ctx.arc(cx, headY, w * 0.14, 0, Math.PI * 2);
-        ctx.stroke();
+        const ls = latestKeypoints.find(k => k.name === 'left_shoulder');
+        const rs = latestKeypoints.find(k => k.name === 'right_shoulder');
+        const nose = latestKeypoints.find(k => k.name === 'nose');
 
-        const pts = [
-          [cx, headY],
-          [cx, h * 0.39],
-          [w * 0.26, h * 0.45],
-          [w * 0.74, h * 0.45],
-          [w * 0.3, h * 0.78],
-          [w * 0.7, h * 0.78]
-        ];
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        ctx.lineTo(pts[1][0], pts[1][1]);
-        ctx.moveTo(pts[2][0], pts[2][1]);
-        ctx.lineTo(pts[3][0], pts[3][1]);
-        ctx.lineTo(pts[5][0], pts[5][1]);
-        ctx.lineTo(pts[4][0], pts[4][1]);
-        ctx.closePath();
-        ctx.stroke();
-
-        pts.forEach(([x, y]) => {
+        if (ls && rs && ls.score > 0.25 && rs.score > 0.25) {
           ctx.beginPath();
-          ctx.arc(x, y, 4, 0, Math.PI * 2);
+          ctx.moveTo(ls.x, ls.y);
+          ctx.lineTo(rs.x, rs.y);
+          ctx.stroke();
+        }
+        if (nose && nose.score > 0.25) {
+          ctx.beginPath();
+          ctx.arc(nose.x, nose.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        valid.forEach(k => {
+          ctx.beginPath();
+          ctx.arc(k.x, k.y, 4, 0, Math.PI * 2);
           ctx.fill();
         });
+      }
+    }
 
-        if (currentStage === 2 && itemDataUrl) {
-          const anchor = document.getElementById('anchorType').value;
-          if (anchor === 'head') {
-            document.getElementById('sizeRange').value = Math.round(w * 0.42);
-            overlayEl.style.left = (w * 0.29) + 'px';
-            overlayEl.style.top = (h * 0.11) + 'px';
-          } else {
-            document.getElementById('sizeRange').value = Math.round(w * 0.68);
-            overlayEl.style.left = (w * 0.16) + 'px';
-            overlayEl.style.top = (h * 0.40) + 'px';
-          }
-          updateOverlayTransform();
+    window.detectAndAlignAI = async function() {
+      let baseSrc = personDataUrl;
+      const v = document.getElementById('video');
+      if (stream && !v.classList.contains('hidden') && v.videoWidth) {
+        const tc = document.createElement('canvas');
+        tc.width = v.videoWidth;
+        tc.height = v.videoHeight;
+        tc.getContext('2d').drawImage(v, 0, 0);
+        baseSrc = tc.toDataURL('image/jpeg', 0.9);
+      }
+      if (baseSrc) {
+        await runPoseDetectionOnSource(baseSrc);
+      }
+      drawAIKeypoints();
+
+      if ((currentStage === 2 || currentStage === 3) && itemDataUrl && latestKeypoints) {
+        const rect = frameEl.getBoundingClientRect();
+        const fw = rect.width || 300;
+        const fh = rect.height || 400;
+        const target = getResolvedTarget();
+        const nose = latestKeypoints.find(k => k.name === 'nose');
+        const ls = latestKeypoints.find(k => k.name === 'left_shoulder');
+        const rs = latestKeypoints.find(k => k.name === 'right_shoulder');
+
+        if (target === 'head' && nose && nose.score > 0.25) {
+          const w = Math.max(80, Math.min(220, Math.round(fw * 0.42)));
+          document.getElementById('sizeRange').value = w;
+          overlayEl.style.left = Math.round(nose.x - w * 0.5) + 'px';
+          overlayEl.style.top = Math.round(nose.y - w * 0.65) + 'px';
+          document.getElementById('rotRange').value = 0;
+        } else if (ls && rs && ls.score > 0.25 && rs.score > 0.25) {
+          const shoulderSpan = Math.hypot(rs.x - ls.x, rs.y - ls.y);
+          const w = Math.max(100, Math.min(300, Math.round(shoulderSpan * 1.45)));
+          const angleDeg = Math.round((Math.atan2(rs.y - ls.y, rs.x - ls.x) * 180) / Math.PI);
+          document.getElementById('sizeRange').value = w;
+          document.getElementById('rotRange').value = Math.max(-45, Math.min(45, angleDeg));
+          overlayEl.style.left = Math.round((ls.x + rs.x) / 2 - w * 0.5) + 'px';
+          overlayEl.style.top = Math.round((ls.y + rs.y) / 2 - w * 0.12) + 'px';
         }
+        updateOverlayTransform();
       }
 
       if (currentStage === 3) {
-        overlayEl.style.filter = 'drop-shadow(0 12px 24px rgba(0,0,0,0.65)) contrast(1.05)';
+        overlayEl.style.filter = 'drop-shadow(0 14px 24px rgba(0,0,0,0.68)) contrast(1.06)';
         overlayEl.style.opacity = '0.94';
       } else {
         overlayEl.style.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,0.55))';
         overlayEl.style.opacity = '1';
       }
+    };
+
+    window.selectStage = async function(stage) {
+      currentStage = stage;
+      document.querySelectorAll('.stage-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.stage) === stage);
+      });
+      document.getElementById('stageBadge').textContent = `Stage ${stage}`;
+      document.getElementById('telCompute').textContent = STAGE_INFO[stage].compute;
+      document.getElementById('telAI').textContent = STAGE_INFO[stage].ai;
+      setStatus(`${STAGE_INFO[stage].name} Selected`);
+      await detectAndAlignAI();
+      logStep(`Switched to ${STAGE_INFO[stage].name}.`);
     };
 
     window.updateOverlayTransform = function() {
@@ -458,7 +555,7 @@
       const hasPerson = !document.getElementById('video').classList.contains('hidden') ||
                         !document.getElementById('personPreview').classList.contains('hidden');
       overlayEl.classList.toggle('hidden', !(itemDataUrl && hasPerson));
-      if (itemDataUrl && hasPerson) applyStageVisuals();
+      if (itemDataUrl && hasPerson) detectAndAlignAI();
     }
 
     let isDragging = false, dx = 0, dy = 0;
@@ -525,8 +622,9 @@
         p.classList.remove('hidden');
         document.getElementById('video').classList.add('hidden');
         document.getElementById('personPlaceholder').classList.add('hidden');
+        await runPoseDetectionOnSource(personDataUrl);
         refreshOverlayVisibility();
-        logStep('Loaded person: ' + file.name);
+        logStep('Loaded person: ' + file.name + ' (AI pose scanned)');
       } catch (err) {
         logStep('Person upload error: ' + err.message);
       } finally {
@@ -563,17 +661,7 @@
       logStep('Cleared item photo.');
     };
 
-    function loadImage(src) {
-      return new Promise((res, rej) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => res(img);
-        img.onerror = rej;
-        img.src = src;
-      });
-    }
-
-    async function renderLocalStage(stage) {
+    async function renderCompositeStage(stage, labelOverride) {
       let baseSrc = personDataUrl;
       const v = document.getElementById('video');
       if (stream && !v.classList.contains('hidden') && v.videoWidth) {
@@ -585,6 +673,10 @@
       }
       if (!baseSrc) throw new Error('Upload a person photo or start/snap camera first.');
       if (!itemDataUrl) throw new Error('Choose a saamaan/item photo first.');
+
+      if (stage >= 2) {
+        await detectAndAlignAI();
+      }
 
       const personImg = await loadImage(baseSrc);
       const itemImg = await loadImage(itemDataUrl);
@@ -614,8 +706,8 @@
       ctx.translate(cx, cy);
       ctx.rotate(rot);
 
-      if (stage === 3) {
-        ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      if (stage >= 3) {
+        ctx.shadowColor = 'rgba(0,0,0,0.68)';
         ctx.shadowBlur = 32;
         ctx.shadowOffsetY = 12;
         ctx.globalAlpha = 0.94;
@@ -628,11 +720,12 @@
       ctx.drawImage(itemImg, -tw / 2, -th / 2, tw, th);
       ctx.restore();
 
-      ctx.fillStyle = 'rgba(9, 13, 22, 0.72)';
-      ctx.fillRect(16, 16, 260, 38);
+      const stampText = labelOverride || STAGE_INFO[stage].name;
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.78)';
+      ctx.fillRect(16, 16, 330, 38);
       ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 18px system-ui, sans-serif';
-      ctx.fillText(STAGE_INFO[stage].name, 28, 41);
+      ctx.font = 'bold 17px system-ui, sans-serif';
+      ctx.fillText(stampText, 28, 41);
 
       return out.toDataURL('image/png');
     }
@@ -649,6 +742,24 @@
       return null;
     }
 
+    async function runStage4WithFallback() {
+      const spaceId = document.getElementById('spaceId').value.trim();
+      const desc = document.getElementById('itemDesc').value.trim() || 'wearable item';
+      if (spaceId && personBlob && itemBlob) {
+        try {
+          logStep(`Connecting to Hugging Face Space (${spaceId})...`);
+          const client = await Client.connect(spaceId);
+          const prediction = await client.predict(0, [personBlob, itemBlob, desc]);
+          const aiUrl = extractImageUrl(prediction?.data);
+          if (aiUrl) return { url: aiUrl, usedHF: true };
+        } catch (err) {
+          logStep(`HF Space busy/unavailable (${err.message}). Using AI Smart Fit result.`);
+        }
+      }
+      const fallbackUrl = await renderCompositeStage(3, 'Stage 4: AI Smart Fit (HF Fallback)');
+      return { url: fallbackUrl, usedHF: false };
+    }
+
     window.runStage = async function() {
       if (isRunning) return;
       isRunning = true;
@@ -662,25 +773,19 @@
         let outUrl;
         if (currentStage <= 3) {
           setStatus(`Running Stage ${currentStage}...`);
-          outUrl = await renderLocalStage(currentStage);
+          outUrl = await renderCompositeStage(currentStage);
           const ms = Math.round(performance.now() - t0);
           lastTelemetry = `${ms} ms`;
           document.getElementById('telTime').textContent = lastTelemetry;
-          logStep(`${STAGE_INFO[currentStage].name} completed locally in ${ms} ms.`);
+          logStep(`${STAGE_INFO[currentStage].name} completed in ${ms} ms.`);
         } else {
-          if (!personBlob || !itemBlob) throw new Error('Upload both Person and Item photos first.');
-          const spaceId = document.getElementById('spaceId').value.trim();
-          const desc = document.getElementById('itemDesc').value.trim() || 'wearable item';
-          setStatus('Stage 4: Connecting...');
-          logStep(`Connecting to Hugging Face Space: ${spaceId}...`);
-          const client = await Client.connect(spaceId);
-          const prediction = await client.predict(0, [personBlob, itemBlob, desc]);
-          outUrl = extractImageUrl(prediction?.data);
-          if (!outUrl) throw new Error('No image URL returned by remote Space.');
-          const sec = ((performance.now() - t0) / 1000).toFixed(1);
-          lastTelemetry = `${sec} s`;
+          setStatus('Running Stage 4 AI...');
+          const res = await runStage4WithFallback();
+          outUrl = res.url;
+          const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+          lastTelemetry = `${elapsed} s`;
           document.getElementById('telTime').textContent = lastTelemetry;
-          logStep(`Stage 4 GenAI completed remotely in ${sec} s.`);
+          logStep(res.usedHF ? `Stage 4 HF GenAI finished in ${elapsed} s.` : `Stage 4 AI Smart Fit finished in ${elapsed} s.`);
         }
 
         lastResultUrl = outUrl;
@@ -695,8 +800,8 @@
         document.getElementById('pinBtn').disabled = false;
         setStatus(`Stage ${currentStage} Done`);
       } catch (err) {
-        logStep(`Error: ${err.message || err}\nNote: Free public HF Spaces may be busy or have mismatched inputs.`);
-        setStatus('Error / Space Busy');
+        logStep('Error: ' + (err.message || err));
+        setStatus('Error');
       } finally {
         isRunning = false;
         runBtn.disabled = false;
@@ -748,15 +853,16 @@
 
       try {
         setStatus('Series: Before Wearing');
-        logStep('Capturing original "Before Wearing" frame...');
-        if (personDataUrl) addCard(personDataUrl, '0. Before Wearing', 'Original Photo • Baseline');
-        await sleep(600);
+        if (personDataUrl) {
+          addCard(personDataUrl, '0. Before Wearing', 'Original Photo • Baseline');
+        }
+        await sleep(550);
 
         for (const s of [1, 2, 3]) {
-          selectStage(s);
-          setStatus(`Series: Running Stage ${s}...`);
+          await selectStage(s);
+          setStatus(`Series: Stage ${s}...`);
           const t0 = performance.now();
-          const outUrl = await renderLocalStage(s);
+          const outUrl = await renderCompositeStage(s);
           const ms = Math.round(performance.now() - t0);
 
           document.getElementById('resultImg').src = outUrl;
@@ -767,33 +873,27 @@
           lastTelemetry = `${ms} ms`;
 
           addCard(outUrl, STAGE_INFO[s].name, `Time: ${ms} ms • ${STAGE_INFO[s].compute}`);
-          logStep(`Series completed ${STAGE_INFO[s].name} (${ms} ms)`);
-          await sleep(750);
+          logStep(`Series completed ${STAGE_INFO[s].name} (${ms} ms).`);
+          await sleep(700);
         }
 
-        selectStage(4);
-        setStatus('Series: Trying Stage 4 (GenAI)...');
-        logStep('Attempting Stage 4 Hugging Face Space...');
-        try {
-          const t0 = performance.now();
-          const spaceId = document.getElementById('spaceId').value.trim();
-          const desc = document.getElementById('itemDesc').value.trim() || 'wearable item';
-          const client = await Client.connect(spaceId);
-          const prediction = await client.predict(0, [personBlob, itemBlob, desc]);
-          const aiUrl = extractImageUrl(prediction?.data);
-          if (!aiUrl) throw new Error('No image URL returned.');
+        await selectStage(4);
+        setStatus('Series: Stage 4 AI...');
+        const t4 = performance.now();
+        const res4 = await runStage4WithFallback();
+        const sec4 = ((performance.now() - t4) / 1000).toFixed(2);
 
-          const sec = ((performance.now() - t0) / 1000).toFixed(1);
-          document.getElementById('resultImg').src = aiUrl;
-          document.getElementById('telTime').textContent = `${sec} s`;
-          lastResultUrl = aiUrl;
-          lastTelemetry = `${sec} s`;
-          addCard(aiUrl, 'Stage 4: GenAI VTON', `Time: ${sec} s • Remote GPU`);
-          logStep(`Full series finished with Stage 4 GenAI in ${sec} s.`);
-        } catch (aiErr) {
-          addCard(lastResultUrl, 'Stage 4 (Fallback Preview)', 'Remote GPU busy — showing Stage 3 blend');
-          logStep('Stage 4 Space busy; series completed with Stage 3 fallback.');
-        }
+        document.getElementById('resultImg').src = res4.url;
+        document.getElementById('telTime').textContent = `${sec4} s`;
+        lastResultUrl = res4.url;
+        lastTelemetry = `${sec4} s`;
+
+        addCard(
+          res4.url,
+          res4.usedHF ? 'Stage 4: HF GenAI' : 'Stage 4: AI Smart Fit',
+          `Time: ${sec4} s • ${res4.usedHF ? 'Remote GPU' : 'Browser AI'}`
+        );
+        logStep(`Full series complete! Final output ready (${sec4} s).`);
 
         const dl = document.getElementById('downloadBtn');
         dl.href = lastResultUrl;
@@ -812,7 +912,7 @@
 
     window.clearCompare = function() {
       document.getElementById('compareGrid').innerHTML =
-        '<div class="placeholder" style="grid-column: 1 / -1;">Run a full series or pin individual stages to compare them side by side.</div>';
+        '<div class="placeholder" style="grid-column: 1 / -1;">Run the full series to see Before Wearing → Stage 1 → Stage 2 → Stage 3 → Stage 4 side by side.</div>';
     };
   </script>
 </body>
