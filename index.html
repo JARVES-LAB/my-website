@@ -33,7 +33,7 @@
       margin-bottom: 16px;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
+      gap: 12px;
       align-items: center;
     }
     .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
@@ -46,6 +46,7 @@
       color: var(--text);
       font-size: 0.85rem;
     }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
     .box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -63,23 +64,24 @@
       align-items: center;
       justify-content: center;
       position: relative;
+      user-select: none;
     }
     video, canvas, img.main-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .live-overlay {
+    .wear-overlay {
       position: absolute;
-      width: 44%;
-      max-width: 190px;
-      top: 24%;
-      left: 28%;
-      opacity: 0.85;
-      pointer-events: none;
+      width: 140px;
+      top: 25%;
+      left: 30%;
+      cursor: grab;
+      touch-action: none;
       filter: drop-shadow(0 8px 16px rgba(0,0,0,0.55));
     }
+    .wear-overlay:active { cursor: grabbing; }
     .hidden { display: none !important; }
     .placeholder { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 16px; }
 
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    button {
+    button, a.btn-dl {
       cursor: pointer;
       border: none;
       border-radius: 8px;
@@ -91,6 +93,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      text-decoration: none;
     }
     .btn-primary { background: var(--accent); color: #05101d; }
     .btn-primary:hover { background: var(--accent-hover); }
@@ -99,7 +102,7 @@
     .btn-live.active { background: var(--warn); color: #1a1102; }
     .btn-run { width: 100%; padding: 11px; font-size: 0.92rem; background: var(--success); color: #052e16; }
     .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-dl { background: #1d4ed8; color: #fff; text-decoration: none; }
+    .btn-dl { background: #1d4ed8; color: #fff; }
 
     input[type="file"] { display: none; }
     .hint { font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
@@ -110,7 +113,7 @@
       padding: 8px 10px;
       font-size: 0.78rem;
       color: #cbd5e1;
-      min-height: 54px;
+      min-height: 50px;
       white-space: pre-wrap;
     }
   </style>
@@ -120,30 +123,29 @@
     <header>
       <div>
         <h1>AI Snap &amp; Live Wear Mirror</h1>
-        <p class="sub">Photo Preview Fix + Live Wear + Free AI Try-On</p>
+        <p class="sub">Instant Fit &amp; Live Wear + Optional Free Hugging Face AI</p>
       </div>
       <div class="status" id="statusPill">Status: Ready</div>
     </header>
 
     <div class="settings-bar">
       <div class="field">
-        <label for="spaceId">Hugging Face Space (Free AI Backend)</label>
+        <label for="engineMode">Mode</label>
+        <select id="engineMode">
+          <option value="instant">Instant Fit (Zero Error / Works Offline &amp; Free)</option>
+          <option value="hf">Hugging Face Space (Experimental Free Queue)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="spaceId">Hugging Face Space ID (Optional)</label>
         <input type="text" id="spaceId" value="yisol/IDM-VTON" />
       </div>
       <div class="field">
-        <label for="endpointName">Gradio Endpoint / Mode</label>
-        <select id="endpointName">
-          <option value="/tryon">IDM-VTON (/tryon)</option>
-          <option value="custom">Custom / Auto-Detect First API</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="liveInterval">Live Wear Auto-Snap Interval</label>
-        <select id="liveInterval">
-          <option value="12000">Every 12 sec (Safe for Free Queue)</option>
-          <option value="8000">Every 8 sec</option>
-          <option value="20000">Every 20 sec</option>
-        </select>
+        <label>Saamaan Size &amp; Tilt Adjust</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="range" id="sizeRange" min="40" max="260" value="140" oninput="updateOverlayTransform()" title="Size" />
+          <input type="range" id="rotRange" min="-45" max="45" value="0" oninput="updateOverlayTransform()" title="Rotate" />
+        </div>
       </div>
     </div>
 
@@ -151,15 +153,15 @@
       <!-- 1. Person / Live Camera -->
       <div class="box">
         <div class="box-title">
-          <span>1. Insaan (Live Wear / Snap)</span>
+          <span>1. Insaan (Live Cam / Photo)</span>
           <span class="badge">Person</span>
         </div>
 
-        <div class="media-frame">
+        <div class="media-frame" id="personFrame">
           <video id="video" class="hidden" autoplay playsinline></video>
           <canvas id="canvas" class="hidden"></canvas>
           <img id="personPreview" class="main-img hidden" alt="Person preview" />
-          <img id="liveOverlay" class="live-overlay hidden" alt="Live item overlay" />
+          <img id="wearOverlay" class="wear-overlay hidden" alt="Saamaan overlay" />
           <div id="personPlaceholder" class="placeholder">Camera on karein ya insaan ki photo upload karein</div>
         </div>
 
@@ -170,7 +172,7 @@
           <button class="btn-sec" type="button" onclick="document.getElementById('personFile').click()">Upload Person</button>
           <input type="file" id="personFile" accept="image/*" onchange="handlePersonUpload(event)" />
         </div>
-        <p class="hint">Person photo choose karte hi turant preview dikhega.</p>
+        <p class="hint">Saamaan photo aane ke baad usko drag karke sahi jagah (sir, chest, haath) par set karein.</p>
       </div>
 
       <!-- 2. Item / Thing to Wear -->
@@ -192,26 +194,26 @@
         </div>
 
         <input type="text" id="itemDesc" placeholder="Description (jaise: blue cap, jacket, shirt)" />
-        <p class="hint">Saamaan photo choose karte hi turant preview aayega.</p>
+        <p class="hint">Koi bhi saamaan choose karein—Instant Fit mein turant position aur size set ho jayega.</p>
       </div>
 
-      <!-- 3. AI Result & Progress -->
+      <!-- 3. Result & Status -->
       <div class="box">
         <div class="box-title">
-          <span>3. AI Result &amp; Live Status</span>
+          <span>3. Result &amp; Status</span>
           <span class="badge">Output</span>
         </div>
 
         <div class="media-frame">
-          <img id="resultImg" class="main-img hidden" alt="AI output" />
-          <div id="resultPlaceholder" class="placeholder">Dono photos ready karke "Wear This Thing" dabayein</div>
+          <img id="resultImg" class="main-img hidden" alt="Result output" />
+          <div id="resultPlaceholder" class="placeholder">Dono photos set karke "Wear This Thing" dabayein</div>
         </div>
 
-        <div class="log-box" id="progressLog">Idle — Ready for Snap or Live Wear.</div>
+        <div class="log-box" id="progressLog">Ready — Instant Fit mode selected (no queue errors).</div>
 
         <div class="btn-row">
-          <button class="btn-run" type="button" id="runBtn" onclick="runTryOn(false)">Wear This Thing (AI)</button>
-          <a id="downloadBtn" class="btn-sec btn-dl hidden" download="ai-wear-result.png">Download Result</a>
+          <button class="btn-run" type="button" id="runBtn" onclick="runWear()">Wear This Thing</button>
+          <a id="downloadBtn" class="btn-sec btn-dl hidden" download="wear-result.png">Download Result</a>
         </div>
       </div>
     </div>
@@ -221,11 +223,17 @@
     import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/+esm";
 
     let stream = null;
+    let personDataUrl = null;
+    let itemDataUrl = null;
     let personBlob = null;
     let itemBlob = null;
-    let liveTimer = null;
     let liveWearActive = false;
-    let isRunningAI = false;
+    let isRunning = false;
+
+    // Drag state for overlay
+    let isDragging = false;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
 
     function setStatus(msg) {
       document.getElementById('statusPill').textContent = 'Status: ' + msg;
@@ -246,6 +254,54 @@
       });
     }
 
+    window.updateOverlayTransform = function() {
+      const overlay = document.getElementById('wearOverlay');
+      const size = Number(document.getElementById('sizeRange').value) || 140;
+      const rot = Number(document.getElementById('rotRange').value) || 0;
+      overlay.style.width = size + 'px';
+      overlay.style.transform = `rotate(${rot}deg)`;
+    };
+
+    function refreshOverlayVisibility() {
+      const overlay = document.getElementById('wearOverlay');
+      const hasPersonView = !document.getElementById('video').classList.contains('hidden') ||
+                            !document.getElementById('personPreview').classList.contains('hidden');
+      if (itemDataUrl && hasPersonView) {
+        overlay.classList.remove('hidden');
+        updateOverlayTransform();
+      } else {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    // Drag handlers
+    const overlayEl = document.getElementById('wearOverlay');
+    const frameEl = document.getElementById('personFrame');
+
+    overlayEl.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      isDragging = true;
+      overlayEl.setPointerCapture(e.pointerId);
+      const rect = overlayEl.getBoundingClientRect();
+      dragOffsetX = e.clientX - rect.left;
+      dragOffsetY = e.clientY - rect.top;
+    });
+
+    overlayEl.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      const frameRect = frameEl.getBoundingClientRect();
+      let newLeft = e.clientX - frameRect.left - dragOffsetX;
+      let newTop = e.clientY - frameRect.top - dragOffsetY;
+      newLeft = Math.max(-40, Math.min(newLeft, frameRect.width - 30));
+      newTop = Math.max(-40, Math.min(newTop, frameRect.height - 30));
+      overlayEl.style.left = newLeft + 'px';
+      overlayEl.style.top = newTop + 'px';
+    });
+
+    overlayEl.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
     window.startCamera = async function() {
       try {
         if (stream) stream.getTracks().forEach(t => t.stop());
@@ -256,67 +312,57 @@
         document.getElementById('canvas').classList.add('hidden');
         document.getElementById('personPreview').classList.add('hidden');
         document.getElementById('personPlaceholder').classList.add('hidden');
-        updateOverlayVisibility();
+        refreshOverlayVisibility();
         setStatus('Camera Live');
         logStep('Live camera started.');
       } catch (err) {
         alert('Camera permission allow karein ya "Upload Person" se photo chunein.');
         setStatus('Camera Blocked');
-        logStep('Camera access failed: ' + err.message);
+        logStep('Camera error: ' + err.message);
       }
     };
 
-    function captureFrameBlob() {
-      return new Promise(resolve => {
-        const video = document.getElementById('video');
-        if (stream && !video.classList.contains('hidden') && video.videoWidth) {
-          const canvas = document.getElementById('canvas');
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          canvas.toBlob(blob => resolve(blob), 'image/jpeg', 0.9);
-        } else {
-          resolve(personBlob);
-        }
-      });
-    }
+    window.snapPhoto = function() {
+      const video = document.getElementById('video');
+      if (!stream || video.classList.contains('hidden')) {
+        return alert('Pehle "Start Camera" dabayein!');
+      }
+      const canvas = document.getElementById('canvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 853;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    window.snapPhoto = async function() {
-      const blob = await captureFrameBlob();
-      if (!blob) return alert('Pehle "Start Camera" dabayein ya person photo upload karein!');
-      personBlob = blob;
+      personDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      canvas.toBlob(b => { personBlob = b; }, 'image/jpeg', 0.92);
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        const preview = document.getElementById('personPreview');
-        preview.src = reader.result;
-        preview.classList.remove('hidden');
-        document.getElementById('video').classList.add('hidden');
-        document.getElementById('personPlaceholder').classList.add('hidden');
-        if (stream) {
-          stream.getTracks().forEach(t => t.stop());
-          stream = null;
-        }
-        updateOverlayVisibility();
-        setStatus('Photo Snapped');
-        logStep('Captured snapshot from camera.');
-      };
-      reader.readAsDataURL(blob);
+      const preview = document.getElementById('personPreview');
+      preview.src = personDataUrl;
+      preview.classList.remove('hidden');
+      video.classList.add('hidden');
+      document.getElementById('personPlaceholder').classList.add('hidden');
+
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+      refreshOverlayVisibility();
+      setStatus('Photo Snapped');
+      logStep('Camera snapshot captured.');
     };
 
     window.handlePersonUpload = async function(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       personBlob = file;
-      const dataUrl = await readFileAsDataUrl(file);
+      personDataUrl = await readFileAsDataUrl(file);
       const preview = document.getElementById('personPreview');
-      preview.src = dataUrl;
+      preview.src = personDataUrl;
       preview.classList.remove('hidden');
       document.getElementById('video').classList.add('hidden');
       document.getElementById('canvas').classList.add('hidden');
       document.getElementById('personPlaceholder').classList.add('hidden');
-      updateOverlayVisibility();
+      refreshOverlayVisibility();
       setStatus('Person Photo Loaded');
       logStep('Loaded person image: ' + file.name);
       e.target.value = '';
@@ -326,75 +372,119 @@
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       itemBlob = file;
-      const dataUrl = await readFileAsDataUrl(file);
+      itemDataUrl = await readFileAsDataUrl(file);
 
       const preview = document.getElementById('itemPreview');
-      preview.src = dataUrl;
+      preview.src = itemDataUrl;
       preview.classList.remove('hidden');
       document.getElementById('itemPlaceholder').classList.add('hidden');
 
-      const overlay = document.getElementById('liveOverlay');
-      overlay.src = dataUrl;
-      updateOverlayVisibility();
+      overlayEl.src = itemDataUrl;
+      refreshOverlayVisibility();
 
       setStatus('Saamaan Photo Loaded');
-      logStep('Loaded saamaan image: ' + file.name);
+      logStep('Loaded saamaan image: ' + file.name + ' (drag to position)');
       e.target.value = '';
     };
 
     window.clearItem = function() {
       itemBlob = null;
+      itemDataUrl = null;
       document.getElementById('itemFile').value = '';
       const preview = document.getElementById('itemPreview');
       preview.src = '';
       preview.classList.add('hidden');
       document.getElementById('itemPlaceholder').classList.remove('hidden');
-      const overlay = document.getElementById('liveOverlay');
-      overlay.src = '';
-      overlay.classList.add('hidden');
+      overlayEl.src = '';
+      overlayEl.classList.add('hidden');
       setStatus('Saamaan Cleared');
       logStep('Cleared saamaan photo.');
     };
 
-    function updateOverlayVisibility() {
-      const overlay = document.getElementById('liveOverlay');
-      if (liveWearActive && itemBlob) {
-        overlay.classList.remove('hidden');
-      } else {
-        overlay.classList.add('hidden');
-      }
-    }
-
     window.toggleLiveWear = async function() {
       const btn = document.getElementById('liveWearBtn');
       if (!liveWearActive) {
-        if (!itemBlob) return alert('Pehle saamaan ki photo choose karein!');
+        if (!itemDataUrl) return alert('Pehle saamaan ki photo choose karein!');
         if (!stream) await window.startCamera();
         liveWearActive = true;
         btn.textContent = 'Live Wear: ON';
         btn.classList.add('active');
-        updateOverlayVisibility();
+        refreshOverlayVisibility();
         setStatus('Live Wear Active');
-        logStep('Live Wear mode ON — live preview + auto AI snap started.');
-
-        const intervalMs = Number(document.getElementById('liveInterval').value) || 12000;
-        window.runTryOn(true);
-        liveTimer = setInterval(() => {
-          if (liveWearActive && !isRunningAI) {
-            window.runTryOn(true);
-          }
-        }, intervalMs);
+        logStep('Live Wear ON — saamaan ko live camera par drag/adjust karein.');
       } else {
         liveWearActive = false;
         btn.textContent = 'Live Wear: OFF';
         btn.classList.remove('active');
-        clearInterval(liveTimer);
-        liveTimer = null;
-        updateOverlayVisibility();
-        setStatus('Live Wear Stopped');
-        logStep('Live Wear mode turned OFF.');
+        setStatus('Live Wear OFF');
+        logStep('Live Wear OFF.');
       }
     };
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    async function renderInstantComposite() {
+      // Grab current person image (snapped/uploaded or current video frame)
+      let baseSrc = personDataUrl;
+      const video = document.getElementById('video');
+      if (stream && !video.classList.contains('hidden') && video.videoWidth) {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = video.videoWidth;
+        tempCanvas.height = video.videoHeight;
+        tempCanvas.getContext('2d').drawImage(video, 0, 0);
+        baseSrc = tempCanvas.toDataURL('image/jpeg', 0.92);
+      }
+
+      if (!baseSrc) throw new Error('Pehle insaan ki photo snap/upload karein ya camera start karein.');
+      if (!itemDataUrl) throw new Error('Pehle saamaan ki photo choose karein.');
+
+      const personImg = await loadImage(baseSrc);
+      const itemImg = await loadImage(itemDataUrl);
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = 720;
+      outCanvas.height = 960;
+      const ctx = outCanvas.getContext('2d');
+
+      // Cover-fit person image into 720x960
+      const scaleCover = Math.max(outCanvas.width / personImg.width, outCanvas.height / personImg.height);
+      const drawW = personImg.width * scaleCover;
+      const drawH = personImg.height * scaleCover;
+      const drawX = (outCanvas.width - drawW) / 2;
+      const drawY = (outCanvas.height - drawH) / 2;
+      ctx.drawImage(personImg, drawX, drawY, drawW, drawH);
+
+      // Map overlay position & size from frame to 720x960 canvas
+      const frameRect = frameEl.getBoundingClientRect();
+      const ovRect = overlayEl.getBoundingClientRect();
+      const ratioX = outCanvas.width / frameRect.width;
+      const ratioY = outCanvas.height / frameRect.height;
+
+      const targetW = ovRect.width * ratioX;
+      const targetH = (itemImg.height / itemImg.width) * targetW;
+      const centerX = (ovRect.left - frameRect.left + ovRect.width / 2) * ratioX;
+      const centerY = (ovRect.top - frameRect.top + ovRect.height / 2) * ratioY;
+      const rotRad = ((Number(document.getElementById('rotRange').value) || 0) * Math.PI) / 180;
+
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(rotRad);
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 8;
+      ctx.drawImage(itemImg, -targetW / 2, -targetH / 2, targetW, targetH);
+      ctx.restore();
+
+      return outCanvas.toDataURL('image/png');
+    }
 
     function extractImageUrl(data) {
       if (!data) return null;
@@ -408,69 +498,65 @@
       return null;
     }
 
-    window.runTryOn = async function(fromLive = false) {
-      if (isRunningAI) return;
-      const activePerson = fromLive ? await captureFrameBlob() : personBlob;
-      if (!activePerson) return alert('Pehle camera snap lein ya insaan ki photo upload karein!');
-      if (!itemBlob) return alert('Pehle saamaan ki photo upload karein!');
-
-      const spaceId = document.getElementById('spaceId').value.trim();
-      const mode = document.getElementById('endpointName').value;
-      const desc = document.getElementById('itemDesc').value.trim() || 'wearable item';
-
-      if (!spaceId) return alert('Hugging Face Space ID daalein!');
-
-      isRunningAI = true;
+    window.runWear = async function() {
+      if (isRunning) return;
+      const mode = document.getElementById('engineMode').value;
       const runBtn = document.getElementById('runBtn');
+      isRunning = true;
       runBtn.disabled = true;
-      setStatus('Connecting to AI...');
-      logStep(`Connecting to Hugging Face Space: ${spaceId}...`);
 
       try {
-        const client = await Client.connect(spaceId);
-        setStatus('AI Generating...');
-        logStep('Connected! Sending person + saamaan image to AI model (may take 15-40s on free GPU)...');
+        if (mode === 'instant') {
+          setStatus('Applying Item...');
+          logStep('Rendering instant wear result...');
+          const finalUrl = await renderInstantComposite();
 
-        let prediction;
-        if (mode === '/tryon') {
-          prediction = await client.predict('/tryon', [
-            { background: activePerson, layers: [], composite: null },
-            itemBlob,
-            desc,
-            true,
-            true,
-            25,
-            42
-          ]);
+          const resImg = document.getElementById('resultImg');
+          resImg.src = finalUrl;
+          resImg.classList.remove('hidden');
+          document.getElementById('resultPlaceholder').classList.add('hidden');
+
+          const dlBtn = document.getElementById('downloadBtn');
+          dlBtn.href = finalUrl;
+          dlBtn.classList.remove('hidden');
+
+          setStatus('Result Ready');
+          logStep('Done! Aap result ko download kar sakte hain.');
         } else {
-          prediction = await client.predict(0, [activePerson, itemBlob, desc]);
+          if (!personBlob) throw new Error('Pehle insaan ki photo snap ya upload karein!');
+          if (!itemBlob) throw new Error('Pehle saamaan ki photo upload karein!');
+          const spaceId = document.getElementById('spaceId').value.trim();
+          const desc = document.getElementById('itemDesc').value.trim() || 'wearable item';
+
+          setStatus('Connecting AI...');
+          logStep(`Connecting to ${spaceId}...`);
+          const client = await Client.connect(spaceId);
+          setStatus('AI Generating...');
+          logStep('Sending images to Hugging Face Space...');
+
+          const prediction = await client.predict(0, [personBlob, itemBlob, desc]);
+          const outUrl = extractImageUrl(prediction?.data);
+          if (!outUrl) throw new Error('AI response mein image URL nahi mila.');
+
+          const resImg = document.getElementById('resultImg');
+          resImg.src = outUrl;
+          resImg.classList.remove('hidden');
+          document.getElementById('resultPlaceholder').classList.add('hidden');
+
+          const dlBtn = document.getElementById('downloadBtn');
+          dlBtn.href = outUrl;
+          dlBtn.classList.remove('hidden');
+
+          setStatus('AI Result Ready');
+          logStep('Success! AI result ready.');
         }
-
-        const outUrl = extractImageUrl(prediction?.data);
-        if (!outUrl) {
-          throw new Error('AI response received, but no image URL found.');
-        }
-
-        const resImg = document.getElementById('resultImg');
-        resImg.src = outUrl;
-        resImg.classList.remove('hidden');
-        document.getElementById('resultPlaceholder').classList.add('hidden');
-
-        const dlBtn = document.getElementById('downloadBtn');
-        dlBtn.href = outUrl;
-        dlBtn.classList.remove('hidden');
-
-        setStatus('AI Result Ready');
-        logStep('Success! AI result generated and displayed.');
       } catch (err) {
         console.error(err);
-        setStatus('AI Busy / Error');
-        logStep(`Error: ${err.message || err}\nTip: Free public Hugging Face spaces par queue ya rate-limit ho sakta hai. Thodi der baad try karein ya Space ID badal kar dekhein.`);
-        if (!fromLive) {
-          alert('AI Space abhi busy ya unreachable hai. Log box mein error detail aur tip dekhein.');
-        }
+        setStatus('Error');
+        logStep('Error: ' + (err.message || err));
+        alert(err.message || 'Kuch error aaya.');
       } finally {
-        isRunningAI = false;
+        isRunning = false;
         runBtn.disabled = false;
       }
     };
