@@ -502,5 +502,116 @@
     };
 
     window.toggleLiveWear = async function() {
-      const btn = document.getElementById
-      
+      const btn = document.getElementById('liveWearBtn');
+      if (!liveWearActive) {
+        if (!itemBlob) return alert('Pehle saamaan ki photo choose karein!');
+        if (!stream) await window.startCamera();
+        liveWearActive = true;
+        btn.textContent = 'Live Wear: ON';
+        btn.classList.add('active');
+        setStatus('Live Wear Active');
+        logStep('Live Wear mode ON — auto AI snap started.');
+
+        const intervalMs = Number(document.getElementById('liveInterval').value) || 15000;
+        window.runTryOn(true);
+        liveTimer = setInterval(() => {
+          if (liveWearActive && !isRunningAI) {
+            window.runTryOn(true);
+          }
+        }, intervalMs);
+      } else {
+        liveWearActive = false;
+        btn.textContent = 'Live Wear: OFF';
+        btn.classList.remove('active');
+        clearInterval(liveTimer);
+        liveTimer = null;
+        setStatus('Live Wear Stopped');
+        logStep('Live Wear mode turned OFF.');
+      }
+    };
+
+    function extractImageUrl(data) {
+      if (!data) return null;
+      const arr = Array.isArray(data) ? data : [data];
+      for (const item of arr) {
+        if (typeof item === 'string' && (item.startsWith('http') || item.startsWith('data:image'))) return item;
+        if (item?.url) return item.url;
+        if (item?.image?.url) return item.image.url;
+        if (Array.isArray(item) && item[0]?.url) return item[0].url;
+      }
+      return null;
+    }
+
+    window.runTryOn = async function(fromLive = false) {
+      if (isRunningAI) return;
+      const { blob: activeBlob } = fromLive
+        ? await captureFrameDataAndBlob()
+        : { blob: personBlob };
+
+      if (!activeBlob) return alert('Pehle camera snap lein ya insaan ki photo upload karein!');
+      if (!itemBlob) return alert('Pehle saamaan ki photo upload karein!');
+
+      const spaceId = document.getElementById('spaceId').value.trim();
+      const desc = document.getElementById('itemDesc').value.trim() || 'wearable item';
+
+      if (!spaceId) return alert('Hugging Face Space ID daalein!');
+
+      isRunningAI = true;
+      const runBtn = document.getElementById('runBtn');
+      runBtn.disabled = true;
+      setStatus('Connecting AI...');
+      logStep(`Connecting to Hugging Face Space: ${spaceId}...`);
+
+      try {
+        const client = await Client.connect(spaceId);
+        setStatus('AI Generating...');
+        logStep('Connected! Waiting for remote AI model response...');
+
+        let prediction;
+        try {
+          prediction = await client.predict('/tryon', [
+            { background: activeBlob, layers: [], composite: null },
+            itemBlob,
+            desc,
+            true,
+            true,
+            25,
+            42
+          ]);
+        } catch (_) {
+          prediction = await client.predict(0, [activeBlob, itemBlob, desc]);
+        }
+
+        const outUrl = extractImageUrl(prediction?.data);
+        if (!outUrl) {
+          throw new Error('AI response received, but no image URL found.');
+        }
+
+        const resImg = document.getElementById('resultImg');
+        resImg.src = outUrl;
+        resImg.classList.remove('hidden');
+        document.getElementById('resultPlaceholder').classList.add('hidden');
+
+        const dlBtn = document.getElementById('downloadBtn');
+        dlBtn.href = outUrl;
+        dlBtn.classList.remove('hidden');
+
+        setStatus('AI Result Ready');
+        logStep('Success! Real AI result generated and displayed.');
+      } catch (err) {
+        console.error(err);
+        setStatus('AI Busy / Error');
+        logStep(`Error: ${err.message || err}\nNo fallback used. Selected Hugging Face Space may be busy, sleeping, or have a different API endpoint.`);
+        if (!fromLive) {
+          alert('AI Space abhi busy ya unreachable hai. Log box mein error detail dekhein.');
+        }
+      } finally {
+        isRunningAI = false;
+        runBtn.disabled = false;
+      }
+    };
+
+    window.checkSpaceAvailability();
+  </script>
+</body>
+</html>
