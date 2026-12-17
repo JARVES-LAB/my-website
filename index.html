@@ -124,7 +124,7 @@
     <header>
       <div>
         <h1>AI Snap &amp; Live Wear Mirror</h1>
-        <p class="sub">Real AI Try-On (No Silent Fake Fallback) + Live Wear</p>
+        <p class="sub">Real AI Try-On + Hugging Face Space ID Selector + Live Wear</p>
       </div>
       <div class="status" id="statusPill">Status: Ready</div>
     </header>
@@ -139,7 +139,13 @@
       </div>
       <div class="field">
         <label for="spaceId">Hugging Face Space ID</label>
-        <input type="text" id="spaceId" value="yisol/IDM-VTON" />
+        <input type="text" id="spaceId" value="yisol/IDM-VTON" list="spacePresets" placeholder="e.g. yisol/IDM-VTON" />
+        <datalist id="spacePresets">
+          <option value="yisol/IDM-VTON"></option>
+          <option value="Nymbo/Virtual-Try-On"></option>
+          <option value="levihsu/OOTDiffusion"></option>
+          <option value="Kwai-Kolors/Kolors-Virtual-Try-On"></option>
+        </datalist>
       </div>
       <div class="field">
         <label for="liveInterval">Live Wear Auto-Snap Interval</label>
@@ -196,7 +202,7 @@
         </div>
 
         <input type="text" id="itemDesc" placeholder="Description (jaise: blue cap, jacket, shirt)" />
-        <p class="hint">Hugging Face AI Only mode sirf real AI result dikhayega; busy hone par silent fallback nahi karega.</p>
+        <p class="hint">Hugging Face Space ID box mein koi bhi public Space ID type ya select karein.</p>
       </div>
 
       <!-- 3. AI Result & Progress -->
