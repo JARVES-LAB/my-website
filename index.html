@@ -16,6 +16,7 @@
       --accent-hover: #0ea5e9;
       --success: #22c55e;
       --warn: #f59e0b;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
@@ -32,9 +33,9 @@
       padding: 12px 14px;
       margin-bottom: 16px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
-      align-items: center;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      align-items: start;
     }
     .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
     input[type="text"], select {
@@ -46,6 +47,22 @@
       color: var(--text);
       font-size: 0.85rem;
     }
+    .space-row { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+    .space-badge {
+      font-size: 0.75rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .space-badge.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.1); }
+    .space-badge.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); }
+    .space-badge.err { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1); }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
     .box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -63,21 +80,8 @@
       align-items: center;
       justify-content: center;
       position: relative;
-      user-select: none;
     }
     video, canvas, img.main-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .live-overlay {
-      position: absolute;
-      width: 44%;
-      max-width: 190px;
-      top: 24%;
-      left: 28%;
-      opacity: 0.9;
-      cursor: grab;
-      touch-action: none;
-      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.55));
-    }
-    .live-overlay:active { cursor: grabbing; }
     .hidden { display: none !important; }
     .placeholder { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 16px; }
 
@@ -96,6 +100,7 @@
       gap: 6px;
       text-decoration: none;
     }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
     .btn-primary, label.btn-upload.primary { background: var(--accent); color: #05101d; }
     .btn-primary:hover, label.btn-upload.primary:hover { background: var(--accent-hover); }
     .btn-sec, label.btn-upload.sec { background: var(--card); color: var(--text); border: 1px solid var(--border); }
@@ -124,7 +129,7 @@
     <header>
       <div>
         <h1>AI Snap &amp; Live Wear Mirror</h1>
-        <p class="sub">Real AI Try-On + Hugging Face Space ID Selector + Live Wear</p>
+        <p class="sub">Hugging Face AI Only + Space Options + Availability Checker</p>
       </div>
       <div class="status" id="statusPill">Status: Ready</div>
     </header>
@@ -132,21 +137,29 @@
     <div class="settings-bar">
       <div class="field">
         <label for="aiMode">Engine Mode</label>
-        <select id="aiMode" onchange="onAiModeChange()">
-          <option value="hf_only" selected>Hugging Face AI Only (No Silent Fallback)</option>
-          <option value="instant_only">Instant Fit Only (Manual Overlay, No AI)</option>
+        <select id="aiMode">
+          <option value="hf_only" selected>Hugging Face AI Only</option>
         </select>
       </div>
+
       <div class="field">
-        <label for="spaceId">Hugging Face Space ID</label>
-        <input type="text" id="spaceId" value="yisol/IDM-VTON" list="spacePresets" placeholder="e.g. yisol/IDM-VTON" />
-        <datalist id="spacePresets">
-          <option value="yisol/IDM-VTON"></option>
-          <option value="Nymbo/Virtual-Try-On"></option>
-          <option value="levihsu/OOTDiffusion"></option>
-          <option value="Kwai-Kolors/Kolors-Virtual-Try-On"></option>
-        </datalist>
+        <label for="spaceSelect">Hugging Face Space Options</label>
+        <select id="spaceSelect" onchange="onSpaceSelectChange()">
+          <option value="yisol/IDM-VTON" selected>yisol/IDM-VTON</option>
+          <option value="Nymbo/Virtual-Try-On">Nymbo/Virtual-Try-On</option>
+          <option value="levihsu/OOTDiffusion">levihsu/OOTDiffusion</option>
+          <option value="Kwai-Kolors/Kolors-Virtual-Try-On">Kwai-Kolors/Kolors-Virtual-Try-On</option>
+          <option value="HumanAIGC/OutfitAnyone">HumanAIGC/OutfitAnyone</option>
+          <option value="franciszzj/Leffa">franciszzj/Leffa</option>
+          <option value="__custom__">Custom Space ID...</option>
+        </select>
+        <input type="text" id="spaceId" value="yisol/IDM-VTON" placeholder="owner/space-name" style="margin-top:6px;" oninput="syncSelectWithInput()" />
+        <div class="space-row">
+          <button class="btn-sec btn-sm" type="button" id="checkSpaceBtn" onclick="checkSpaceAvailability()">Check Space</button>
+          <div class="space-badge" id="spaceAvailBadge">Space status: Not checked yet</div>
+        </div>
       </div>
+
       <div class="field">
         <label for="liveInterval">Live Wear Auto-Snap Interval</label>
         <select id="liveInterval">
@@ -165,11 +178,10 @@
           <span class="badge">Person</span>
         </div>
 
-        <div class="media-frame" id="personFrame">
+        <div class="media-frame">
           <video id="video" class="hidden" autoplay playsinline></video>
           <canvas id="canvas" class="hidden"></canvas>
           <img id="personPreview" class="main-img hidden" alt="Person preview" />
-          <img id="liveOverlay" class="live-overlay hidden" alt="Live item overlay" />
           <div id="personPlaceholder" class="placeholder">Camera on karein ya insaan ki photo upload karein</div>
         </div>
 
@@ -180,7 +192,7 @@
           <label class="btn-upload sec" for="personFile">Upload Person</label>
           <input type="file" id="personFile" accept="image/*" onchange="handlePersonUpload(event)" />
         </div>
-        <p class="hint">Instant Fit mode mein aap overlay ko drag karke position set kar sakte hain.</p>
+        <p class="hint">Person photo choose karte hi turant preview dikhega.</p>
       </div>
 
       <!-- 2. Item / Thing to Wear -->
@@ -202,7 +214,7 @@
         </div>
 
         <input type="text" id="itemDesc" placeholder="Description (jaise: blue cap, jacket, shirt)" />
-        <p class="hint">Hugging Face Space ID box mein koi bhi public Space ID type ya select karein.</p>
+        <p class="hint">Run karne se pehle "Check Space" se dekh sakte hain ki Space available hai ya nahi.</p>
       </div>
 
       <!-- 3. AI Result & Progress -->
@@ -217,7 +229,7 @@
           <div id="resultPlaceholder" class="placeholder">Dono photos ready karke "Wear This Thing" dabayein</div>
         </div>
 
-        <div class="log-box" id="progressLog">Idle — Hugging Face AI Only mode active (no silent fallback).</div>
+        <div class="log-box" id="progressLog">Idle — Hugging Face AI Only mode active.</div>
 
         <div class="btn-row">
           <button class="btn-run" type="button" id="runBtn" onclick="runTryOn(false)">Wear This Thing (AI)</button>
@@ -249,12 +261,100 @@
       box.textContent = `[${time}] ${msg}`;
     }
 
-    window.onAiModeChange = function() {
-      const mode = document.getElementById('aiMode').value;
-      if (mode === 'hf_only') {
-        logStep('Mode: Hugging Face AI Only — silent overlay fallback disabled.');
+    function setSpaceBadge(text, state = '') {
+      const badge = document.getElementById('spaceAvailBadge');
+      badge.textContent = text;
+      badge.className = 'space-badge' + (state ? ' ' + state : '');
+    }
+
+    window.onSpaceSelectChange = function() {
+      const sel = document.getElementById('spaceSelect');
+      const input = document.getElementById('spaceId');
+      if (sel.value !== '__custom__') {
+        input.value = sel.value;
+        window.checkSpaceAvailability();
       } else {
-        logStep('Mode: Instant Fit Only — manual 2D overlay composite.');
+        input.focus();
+        setSpaceBadge('Enter custom owner/space & click Check', 'warn');
+      }
+    };
+
+    window.syncSelectWithInput = function() {
+      const sel = document.getElementById('spaceSelect');
+      const val = document.getElementById('spaceId').value.trim();
+      const matched = Array.from(sel.options).some(opt => opt.value === val);
+      sel.value = matched ? val : '__custom__';
+      setSpaceBadge('Space modified — click Check Space', '');
+    };
+
+    window.checkSpaceAvailability = async function() {
+      const spaceId = document.getElementById('spaceId').value.trim();
+      if (!spaceId || !spaceId.includes('/')) {
+        setSpaceBadge('Invalid Space ID (use owner/space)', 'err');
+        return false;
+      }
+
+      const btn = document.getElementById('checkSpaceBtn');
+      btn.disabled = true;
+      setSpaceBadge('Checking...', 'warn');
+      logStep(`Checking availability for Hugging Face Space: ${spaceId}...`);
+
+      try {
+        const res = await fetch(`https://huggingface.co/api/spaces/${encodeURIComponent(spaceId)}`, {
+          cache: 'no-store'
+        });
+
+        if (res.status === 404) {
+          setSpaceBadge('Not Found (404)', 'err');
+          logStep(`Space "${spaceId}" not found or private (404).`);
+          return false;
+        }
+        if (res.status === 401 || res.status === 403) {
+          setSpaceBadge('Private / Restricted', 'err');
+          logStep(`Space "${spaceId}" is private or restricted (${res.status}).`);
+          return false;
+        }
+        if (!res.ok) {
+          setSpaceBadge(`Check issue (${res.status})`, 'warn');
+          logStep(`Could not verify Space status cleanly (HTTP ${res.status}).`);
+          return false;
+        }
+
+        const info = await res.json();
+        const runtimeStage = info?.runtime?.stage || info?.stage || 'UNKNOWN';
+        const isDisabled = Boolean(info?.disabled);
+        const isPrivate = Boolean(info?.private);
+
+        if (isPrivate) {
+          setSpaceBadge('Private Space', 'err');
+          logStep(`Space "${spaceId}" is marked private.`);
+          return false;
+        }
+        if (isDisabled) {
+          setSpaceBadge('Disabled Space', 'err');
+          logStep(`Space "${spaceId}" is disabled.`);
+          return false;
+        }
+
+        if (runtimeStage === 'RUNNING') {
+          setSpaceBadge('Available (RUNNING)', 'ok');
+          logStep(`Space "${spaceId}" is public and RUNNING.`);
+          return true;
+        } else if (runtimeStage === 'SLEEPING' || runtimeStage === 'BUILDING' || runtimeStage === 'STARTING') {
+          setSpaceBadge(`${runtimeStage} (May delay/queue)`, 'warn');
+          logStep(`Space "${spaceId}" is currently ${runtimeStage}. First request may take extra time or queue.`);
+          return true;
+        } else {
+          setSpaceBadge(`Status: ${runtimeStage}`, 'warn');
+          logStep(`Space "${spaceId}" found with runtime stage: ${runtimeStage}.`);
+          return false;
+        }
+      } catch (err) {
+        setSpaceBadge('Network / Check Failed', 'err');
+        logStep(`Error checking Space "${spaceId}": ${err.message || err}`);
+        return false;
+      } finally {
+        btn.disabled = false;
       }
     };
 
@@ -267,42 +367,6 @@
       });
     }
 
-    function loadImage(src) {
-      return new Promise((res, rej) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => res(img);
-        img.onerror = rej;
-        img.src = src;
-      });
-    }
-
-    const overlayEl = document.getElementById('liveOverlay');
-    const frameEl = document.getElementById('personFrame');
-    let isDragging = false, dx = 0, dy = 0;
-
-    overlayEl.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      isDragging = true;
-      overlayEl.setPointerCapture(e.pointerId);
-      const r = overlayEl.getBoundingClientRect();
-      dx = e.clientX - r.left;
-      dy = e.clientY - r.top;
-    });
-    overlayEl.addEventListener('pointermove', e => {
-      if (!isDragging) return;
-      const fr = frameEl.getBoundingClientRect();
-      overlayEl.style.left = Math.max(-40, Math.min(e.clientX - fr.left - dx, fr.width - 30)) + 'px';
-      overlayEl.style.top = Math.max(-40, Math.min(e.clientY - fr.top - dy, fr.height - 30)) + 'px';
-    });
-    overlayEl.addEventListener('pointerup', () => { isDragging = false; });
-
-    function updateOverlayVisibility() {
-      const hasPerson = !document.getElementById('video').classList.contains('hidden') ||
-                        !document.getElementById('personPreview').classList.contains('hidden');
-      overlayEl.classList.toggle('hidden', !(itemDataUrl && hasPerson));
-    }
-
     window.startCamera = async function() {
       try {
         if (stream) stream.getTracks().forEach(t => t.stop());
@@ -313,7 +377,6 @@
         document.getElementById('canvas').classList.add('hidden');
         document.getElementById('personPreview').classList.add('hidden');
         document.getElementById('personPlaceholder').classList.add('hidden');
-        updateOverlayVisibility();
         setStatus('Camera Live');
         logStep('Live camera started.');
       } catch (err) {
@@ -336,240 +399,3 @@
           canvas.toBlob(blob => resolve({ blob, dataUrl }), 'image/jpeg', 0.9);
         } else {
           resolve({ blob: personBlob, dataUrl: personDataUrl });
-        }
-      });
-    }
-
-    window.snapPhoto = async function() {
-      const { blob, dataUrl } = await captureFrameDataAndBlob();
-      if (!blob || !dataUrl) return alert('Pehle "Start Camera" dabayein ya person photo upload karein!');
-      personBlob = blob;
-      personDataUrl = dataUrl;
-
-      const preview = document.getElementById('personPreview');
-      preview.src = dataUrl;
-      preview.classList.remove('hidden');
-      document.getElementById('video').classList.add('hidden');
-      document.getElementById('personPlaceholder').classList.add('hidden');
-      if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-        stream = null;
-      }
-      updateOverlayVisibility();
-      setStatus('Photo Snapped');
-      logStep('Captured snapshot from camera.');
-    };
-
-    window.handlePersonUpload = async function(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      personBlob = file;
-      personDataUrl = await readFileAsDataUrl(file);
-      const preview = document.getElementById('personPreview');
-      preview.src = personDataUrl;
-      preview.classList.remove('hidden');
-      document.getElementById('video').classList.add('hidden');
-      document.getElementById('canvas').classList.add('hidden');
-      document.getElementById('personPlaceholder').classList.add('hidden');
-      updateOverlayVisibility();
-      setStatus('Person Photo Loaded');
-      logStep('Loaded person image: ' + file.name);
-      e.target.value = '';
-    };
-
-    window.handleItemUpload = async function(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      itemBlob = file;
-      itemDataUrl = await readFileAsDataUrl(file);
-
-      const preview = document.getElementById('itemPreview');
-      preview.src = itemDataUrl;
-      preview.classList.remove('hidden');
-      document.getElementById('itemPlaceholder').classList.add('hidden');
-
-      overlayEl.src = itemDataUrl;
-      updateOverlayVisibility();
-
-      setStatus('Saamaan Photo Loaded');
-      logStep('Loaded saamaan image: ' + file.name);
-      e.target.value = '';
-    };
-
-    window.clearItem = function() {
-      itemBlob = null;
-      itemDataUrl = null;
-      document.getElementById('itemFile').value = '';
-      const preview = document.getElementById('itemPreview');
-      preview.src = '';
-      preview.classList.add('hidden');
-      document.getElementById('itemPlaceholder').classList.remove('hidden');
-      overlayEl.src = '';
-      overlayEl.classList.add('hidden');
-      setStatus('Saamaan Cleared');
-      logStep('Cleared saamaan photo.');
-    };
-
-    window.toggleLiveWear = async function() {
-      const btn = document.getElementById('liveWearBtn');
-      if (!liveWearActive) {
-        if (!itemBlob) return alert('Pehle saamaan ki photo choose karein!');
-        if (!stream) await window.startCamera();
-        liveWearActive = true;
-        btn.textContent = 'Live Wear: ON';
-        btn.classList.add('active');
-        updateOverlayVisibility();
-        setStatus('Live Wear Active');
-        logStep('Live Wear mode ON — auto snap started.');
-
-        const intervalMs = Number(document.getElementById('liveInterval').value) || 15000;
-        window.runTryOn(true);
-        liveTimer = setInterval(() => {
-          if (liveWearActive && !isRunningAI) {
-            window.runTryOn(true);
-          }
-        }, intervalMs);
-      } else {
-        liveWearActive = false;
-        btn.textContent = 'Live Wear: OFF';
-        btn.classList.remove('active');
-        clearInterval(liveTimer);
-        liveTimer = null;
-        updateOverlayVisibility();
-        setStatus('Live Wear Stopped');
-        logStep('Live Wear mode turned OFF.');
-      }
-    };
-
-    function extractImageUrl(data) {
-      if (!data) return null;
-      const arr = Array.isArray(data) ? data : [data];
-      for (const item of arr) {
-        if (typeof item === 'string' && (item.startsWith('http') || item.startsWith('data:image'))) return item;
-        if (item?.url) return item.url;
-        if (item?.image?.url) return item.image.url;
-        if (Array.isArray(item) && item[0]?.url) return item[0].url;
-      }
-      return null;
-    }
-
-    async function renderInstantComposite(baseDataUrl) {
-      if (!baseDataUrl || !itemDataUrl) throw new Error('Missing images for instant composite.');
-      const personImg = await loadImage(baseDataUrl);
-      const itemImg = await loadImage(itemDataUrl);
-
-      const out = document.createElement('canvas');
-      out.width = 720;
-      out.height = 960;
-      const ctx = out.getContext('2d');
-
-      const sc = Math.max(out.width / personImg.width, out.height / personImg.height);
-      const dw = personImg.width * sc;
-      const dh = personImg.height * sc;
-      ctx.drawImage(personImg, (out.width - dw) / 2, (out.height - dh) / 2, dw, dh);
-
-      const fr = frameEl.getBoundingClientRect();
-      const or = overlayEl.getBoundingClientRect();
-      const rx = out.width / fr.width;
-      const ry = out.height / fr.height;
-
-      const tw = (or.width || fr.width * 0.44) * rx;
-      const th = (itemImg.height / itemImg.width) * tw;
-      const cx = (!overlayEl.classList.contains('hidden') && or.width
-        ? (or.left - fr.left + or.width / 2)
-        : fr.width * 0.5) * rx;
-      const cy = (!overlayEl.classList.contains('hidden') && or.height
-        ? (or.top - fr.top + or.height / 2)
-        : fr.height * 0.36) * ry;
-
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.5)';
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 8;
-      ctx.drawImage(itemImg, cx - tw / 2, cy - th / 2, tw, th);
-      ctx.restore();
-
-      return out.toDataURL('image/png');
-    }
-
-    window.runTryOn = async function(fromLive = false) {
-      if (isRunningAI) return;
-      const { blob: activeBlob, dataUrl: activeDataUrl } = fromLive
-        ? await captureFrameDataAndBlob()
-        : { blob: personBlob, dataUrl: personDataUrl };
-
-      if (!activeBlob) return alert('Pehle camera snap lein ya insaan ki photo upload karein!');
-      if (!itemBlob) return alert('Pehle saamaan ki photo upload karein!');
-
-      const aiMode = document.getElementById('aiMode').value;
-      const spaceId = document.getElementById('spaceId').value.trim();
-      const desc = document.getElementById('itemDesc').value.trim() || 'wearable item';
-
-      isRunningAI = true;
-      const runBtn = document.getElementById('runBtn');
-      runBtn.disabled = true;
-
-      try {
-        let outUrl = null;
-
-        if (aiMode === 'instant_only') {
-          setStatus('Instant Fit...');
-          logStep('Rendering manual 2D overlay composite (Instant Fit Only)...');
-          outUrl = await renderInstantComposite(activeDataUrl);
-          setStatus('Instant Fit Ready');
-          logStep('Done! Manual Instant Fit result ready.');
-        } else {
-          if (!spaceId) throw new Error('Hugging Face Space ID daalein!');
-          setStatus('Connecting AI...');
-          logStep(`Connecting to Hugging Face Space: ${spaceId}...`);
-          const client = await Client.connect(spaceId);
-          setStatus('AI Generating...');
-          logStep('Connected! Waiting for remote AI model response...');
-
-          let prediction;
-          try {
-            prediction = await client.predict('/tryon', [
-              { background: activeBlob, layers: [], composite: null },
-              itemBlob,
-              desc,
-              true,
-              true,
-              25,
-              42
-            ]);
-          } catch (_) {
-            prediction = await client.predict(0, [activeBlob, itemBlob, desc]);
-          }
-
-          outUrl = extractImageUrl(prediction?.data);
-          if (!outUrl) {
-            throw new Error('AI response received, but no image URL found.');
-          }
-
-          setStatus('AI Result Ready');
-          logStep('Success! Real AI result generated and displayed.');
-        }
-
-        const resImg = document.getElementById('resultImg');
-        resImg.src = outUrl;
-        resImg.classList.remove('hidden');
-        document.getElementById('resultPlaceholder').classList.add('hidden');
-
-        const dlBtn = document.getElementById('downloadBtn');
-        dlBtn.href = outUrl;
-        dlBtn.classList.remove('hidden');
-      } catch (err) {
-        console.error(err);
-        setStatus('AI Busy / Error');
-        logStep(`Error: ${err.message || err}\nNo silent fallback used. Free public Hugging Face Space may be busy/queued.`);
-        if (!fromLive) {
-          alert('AI Space abhi busy ya unreachable hai. Log box mein error detail dekhein.');
-        }
-      } finally {
-        isRunningAI = false;
-        runBtn.disabled = false;
-      }
-    };
-  </script>
-</body>
-</html>
