@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Snap & Wear Mirror | IRON-MAN-KI-LAB</title>
+  <title>AI Snap &amp; Live Wear Mirror | IRON-MAN-KI-LAB</title>
   <style>
     :root {
       --bg: #090d16;
@@ -16,16 +16,39 @@
       --accent-hover: #0ea5e9;
       --success: #22c55e;
       --warn: #f59e0b;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
-    .wrap { max-width: 1120px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
     h1 { font-size: 1.5rem; color: var(--accent); }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .status { background: var(--panel); border: 1px solid var(--border); padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; color: var(--muted); }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .status { background: var(--panel); border: 1px solid var(--border); padding: 8px 14px; border-radius: 999px; font-size: 0.84rem; color: var(--accent); }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .settings-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      align-items: center;
+    }
+    .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
     .box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
     .box-title { font-size: 1rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
     .badge { font-size: 0.75rem; background: var(--card); color: var(--accent); padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); }
@@ -42,7 +65,18 @@
       justify-content: center;
       position: relative;
     }
-    video, canvas, img { width: 100%; height: 100%; object-fit: cover; }
+    video, canvas, img.main-img { width: 100%; height: 100%; object-fit: cover; }
+    .live-overlay {
+      position: absolute;
+      width: 44%;
+      max-width: 190px;
+      top: 24%;
+      left: 28%;
+      opacity: 0.85;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.55));
+      cursor: grab;
+    }
     .hidden { display: none !important; }
     .placeholder { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 16px; }
 
@@ -51,8 +85,8 @@
       cursor: pointer;
       border: none;
       border-radius: 8px;
-      padding: 9px 13px;
-      font-size: 0.88rem;
+      padding: 9px 12px;
+      font-size: 0.85rem;
       font-weight: 600;
       transition: 0.18s;
       display: inline-flex;
@@ -64,57 +98,83 @@
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-sec { background: var(--card); color: var(--text); border: 1px solid var(--border); }
     .btn-sec:hover { border-color: var(--accent); }
-    .btn-run { width: 100%; padding: 12px; font-size: 0.95rem; background: var(--success); color: #052e16; }
-    .btn-run:hover { filter: brightness(1.06); }
+    .btn-live.active { background: var(--warn); color: #1a1102; }
+    .btn-run { width: 100%; padding: 11px; font-size: 0.92rem; background: var(--success); color: #052e16; }
     .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-dl { background: #1d4ed8; color: #fff; text-decoration: none; }
 
     input[type="file"] { display: none; }
-    input[type="text"] {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 8px;
+    .hint { font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
+    .log-box {
+      background: #070b14;
       border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 0.88rem;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      min-height: 54px;
+      white-space: pre-wrap;
     }
-    .hint { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div>
-        <h1>AI Snap &amp; Wear Mirror</h1>
-        <p class="sub">Phase 1: Camera / Photo + Saamaan Photo select karein, phir AI Try-On connect karenge.</p>
+        <h1>AI Snap &amp; Live Wear Mirror</h1>
+        <p class="sub">Phase 2: Live Wear + Free AI Try-On + Live Progress &amp; Download</p>
       </div>
       <div class="status" id="statusPill">Status: Ready</div>
     </header>
+
+    <div class="settings-bar">
+      <div class="field">
+        <label for="spaceId">Hugging Face Space (Free AI Backend)</label>
+        <input type="text" id="spaceId" value="yisol/IDM-VTON" />
+      </div>
+      <div class="field">
+        <label for="endpointName">Gradio Endpoint / Mode</label>
+        <select id="endpointName">
+          <option value="/tryon">IDM-VTON (/tryon)</option>
+          <option value="custom">Custom / Auto-Detect First API</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="liveInterval">Live Wear Auto-Snap Interval</label>
+        <select id="liveInterval">
+          <option value="12000">Every 12 sec (Safe for Free Queue)</option>
+          <option value="8000">Every 8 sec</option>
+          <option value="20000">Every 20 sec</option>
+        </select>
+      </div>
+    </div>
 
     <div class="grid">
       <!-- 1. Person / Live Camera -->
       <div class="box">
         <div class="box-title">
-          <span>1. Insaan (Live Cam / Photo)</span>
-          <span class="badge">Person</span>
+          <span>1. Insaan (Live Wear / Snap)</span>
+          <span class="badge">Live Cam</span>
         </div>
 
-        <div class="media-frame">
+        <div class="media-frame" id="personFrame">
           <video id="video" class="hidden" autoplay playsinline></video>
           <canvas id="canvas" class="hidden"></canvas>
-          <img id="personPreview" class="hidden" alt="Person preview" />
+          <img id="personPreview" class="main-img hidden" alt="Person preview" />
+          <img id="liveOverlay" class="live-overlay hidden" alt="Live item overlay" />
           <div id="personPlaceholder" class="placeholder">Camera on karein ya insaan ki photo upload karein</div>
         </div>
 
         <div class="btn-row">
           <button class="btn-primary" onclick="startCamera()">Start Camera</button>
           <button class="btn-sec" onclick="snapPhoto()">Snap Photo</button>
+          <button class="btn-sec btn-live" id="liveWearBtn" onclick="toggleLiveWear()">Live Wear: OFF</button>
           <label class="btn-sec">
             Upload Person
             <input type="file" id="personFile" accept="image/*" onchange="handlePersonUpload(event)" />
           </label>
         </div>
-        <p class="hint">Tip: Achhi roshni mein seedha khade hokar snap lein ya clear photo chunein.</p>
+        <p class="hint"><b>Live Wear ON</b> karne par camera chalte hue saamaan ka live preview dikhega aur har interval par automatic snap + AI try-on chalega.</p>
       </div>
 
       <!-- 2. Item / Thing to Wear -->
@@ -125,7 +185,7 @@
         </div>
 
         <div class="media-frame">
-          <img id="itemPreview" class="hidden" alt="Item preview" />
+          <img id="itemPreview" class="main-img hidden" alt="Item preview" />
           <div id="itemPlaceholder" class="placeholder">Jo saamaan pehnana hai uski photo yahan daalein</div>
         </div>
 
@@ -137,38 +197,53 @@
           <button class="btn-sec" onclick="clearItem()">Clear</button>
         </div>
 
-        <input type="text" id="itemDesc" placeholder="Short note (optional, jaise: blue jacket ya t-shirt)" />
-        <p class="hint">Kapde ya wearable items par virtual try-on sabse achha result deta hai.</p>
+        <input type="text" id="itemDesc" placeholder="Description (jaise: blue cap, jacket, shirt)" />
+        <p class="hint">Koi bhi saamaan (shirt, jacket, cap, bag, etc.) choose karein aur description likhein.</p>
       </div>
 
-      <!-- 3. AI Result -->
+      <!-- 3. AI Result & Progress -->
       <div class="box">
         <div class="box-title">
-          <span>3. AI Result</span>
+          <span>3. AI Result &amp; Live Status</span>
           <span class="badge">Output</span>
         </div>
 
         <div class="media-frame">
-          <img id="resultImg" class="hidden" alt="AI output" />
+          <img id="resultImg" class="main-img hidden" alt="AI output" />
           <div id="resultPlaceholder" class="placeholder">Dono photos ready karke "Wear This Thing" dabayein</div>
         </div>
 
-        <button class="btn-run" id="runBtn" onclick="runTryOn()">Wear This Thing (AI)</button>
-        <p class="hint" id="phaseNote">Phase 1 active: Abhi UI &amp; camera/photo capture test ho raha hai. Phase 2 mein hum is button ko free Hugging Face AI API se jodenge.</p>
+        <div class="log-box" id="progressLog">Idle — Ready for Snap or Live Wear.</div>
+
+        <div class="btn-row">
+          <button class="btn-run" id="runBtn" onclick="runTryOn(false)">Wear This Thing (AI)</button>
+          <a id="downloadBtn" class="btn-sec btn-dl hidden" download="ai-wear-result.png">Download Result</a>
+        </div>
       </div>
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/+esm";
+
     let stream = null;
     let personBlob = null;
     let itemBlob = null;
+    let liveTimer = null;
+    let liveWearActive = false;
+    let isRunningAI = false;
 
     function setStatus(msg) {
       document.getElementById('statusPill').textContent = 'Status: ' + msg;
     }
 
-    async function startCamera() {
+    function logStep(msg) {
+      const box = document.getElementById('progressLog');
+      const time = new Date().toLocaleTimeString();
+      box.textContent = `[${time}] ${msg}`;
+    }
+
+    window.startCamera = async function() {
       try {
         if (stream) stream.getTracks().forEach(t => t.stop());
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
@@ -178,37 +253,49 @@
         document.getElementById('canvas').classList.add('hidden');
         document.getElementById('personPreview').classList.add('hidden');
         document.getElementById('personPlaceholder').classList.add('hidden');
+        updateOverlayVisibility();
         setStatus('Camera Live');
+        logStep('Live camera started.');
       } catch (err) {
         alert('Camera permission allow karein ya "Upload Person" se photo chunein.');
         setStatus('Camera Blocked');
+        logStep('Camera access failed: ' + err.message);
       }
+    };
+
+    function captureFrameBlob() {
+      return new Promise(resolve => {
+        const video = document.getElementById('video');
+        if (stream && !video.classList.contains('hidden') && video.videoWidth) {
+          const canvas = document.getElementById('canvas');
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(blob => resolve(blob), 'image/jpeg', 0.9);
+        } else {
+          resolve(personBlob);
+        }
+      });
     }
 
-    function snapPhoto() {
-      const video = document.getElementById('video');
-      if (!stream || video.classList.contains('hidden')) {
-        return alert('Pehle "Start Camera" dabayein!');
-      }
-      const canvas = document.getElementById('canvas');
-      canvas.width = video.videoWidth || 640;
-      canvas.height = video.videoHeight || 853;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    window.snapPhoto = async function() {
+      const blob = await captureFrameBlob();
+      if (!blob) return alert('Pehle "Start Camera" dabayein ya person photo upload karein!');
+      personBlob = blob;
+      const url = URL.createObjectURL(blob);
+      const preview = document.getElementById('personPreview');
+      preview.src = url;
+      preview.classList.remove('hidden');
+      document.getElementById('video').classList.add('hidden');
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = null;
+      updateOverlayVisibility();
+      setStatus('Photo Snapped');
+      logStep('Captured snapshot from camera.');
+    };
 
-      canvas.toBlob(blob => {
-        personBlob = blob;
-        const url = URL.createObjectURL(blob);
-        const preview = document.getElementById('personPreview');
-        preview.src = url;
-        preview.classList.remove('hidden');
-        video.classList.add('hidden');
-        canvas.classList.add('hidden');
-        setStatus('Person Photo Snapped');
-      }, 'image/jpeg', 0.92);
-    }
-
-    function handlePersonUpload(e) {
+    window.handlePersonUpload = function(e) {
       const file = e.target.files[0];
       if (!file) return;
       personBlob = file;
@@ -217,12 +304,13 @@
       preview.src = url;
       preview.classList.remove('hidden');
       document.getElementById('video').classList.add('hidden');
-      document.getElementById('canvas').classList.add('hidden');
       document.getElementById('personPlaceholder').classList.add('hidden');
+      updateOverlayVisibility();
       setStatus('Person Photo Loaded');
-    }
+      logStep('Loaded person image: ' + file.name);
+    };
 
-    function handleItemUpload(e) {
+    window.handleItemUpload = function(e) {
       const file = e.target.files[0];
       if (!file) return;
       itemBlob = file;
@@ -231,24 +319,6 @@
       preview.src = url;
       preview.classList.remove('hidden');
       document.getElementById('itemPlaceholder').classList.add('hidden');
-      setStatus('Saamaan Photo Loaded');
-    }
 
-    function clearItem() {
-      itemBlob = null;
-      document.getElementById('itemFile').value = '';
-      const preview = document.getElementById('itemPreview');
-      preview.src = '';
-      preview.classList.add('hidden');
-      document.getElementById('itemPlaceholder').classList.remove('hidden');
-      setStatus('Saamaan Cleared');
-    }
-
-    function runTryOn() {
-      if (!personBlob) return alert('Pehle insaan ki photo snap ya upload karein!');
-      if (!itemBlob) return alert('Pehle saamaan ki photo upload karein!');
-      alert('Phase 1 UI ready hai! Agle step (Phase 2) mein hum is button ko free AI Virtual Try-On model se connect karenge.');
-    }
-  </script>
-</body>
-</html>
+      const overlay = document.getElementById('liveOverlay');
+      overlay.src = url;
