@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copy Board</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px; min-height: 100vh; }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.8rem; margin-bottom: 6px; color: var(--accent); }
+    p.sub { color: var(--muted); margin-bottom: 20px; font-size: 0.95rem; }
+    .form-box { background: var(--card); padding: 16px; border-radius: 12px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+    input, textarea { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 0.95rem; }
+    textarea { min-height: 70px; resize: vertical; }
+    button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 14px; font-weight: 600; transition: 0.2s; }
+    .btn-add { background: var(--accent); color: #0f172a; }
+    .btn-add:hover { background: var(--accent-hover); }
+    .item { background: var(--card); padding: 14px 16px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .item-content { flex: 1; word-break: break-word; }
+    .item-title { font-weight: 600; margin-bottom: 4px; color: #e2e8f0; }
+    .item-text { color: var(--muted); font-size: 0.9rem; white-space: pre-wrap; }
+    .actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .btn-copy { background: #334155; color: var(--text); }
+    .btn-copy.copied { background: #22c55e; color: #052e16; }
+    .btn-del { background: transparent; color: var(--danger); border: 1px solid #334155; }
+    .btn-del:hover { background: rgba(239, 68, 68, 0.15); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Copy Board</h1>
+    <p class="sub">Apne notes, links, aur code ek click mein copy karein.</p>
+
+    <div class="form-box">
+      <input type="text" id="titleInput" placeholder="Title (jaise: Mera Live Link)" />
+      <textarea id="textInput" placeholder="Jo text copy ke liye save karna hai woh yahan likhein..."></textarea>
+      <button class="btn-add" onclick="addItem()">+ Save to Board</button>
+    </div>
+
+    <div id="list"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'my_copy_board_items';
+    const defaultItems = [
+      { title: 'Git Push Command', text: 'git add .\ngit commit -m "update"\ngit push' },
+      { title: 'Sample Note', text: 'Yahan koi bhi important text ya link save kar sakte hain.' }
+    ];
+
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultItems;
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function render() {
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      items.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `
+          <div class="item-content">
+            <div class="item-title">${escapeHtml(item.title)}</div>
+            <div class="item-text">${escapeHtml(item.text)}</div>
+          </div>
+          <div class="actions">
+            <button class="btn-copy" onclick="copyText(${index}, this)">Copy</button>
+            <button class="btn-del" onclick="deleteItem(${index})">Delete</button>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function addItem() {
+      const title = document.getElementById('titleInput').value.trim();
+      const text = document.getElementById('textInput').value.trim();
+      if (!text) return alert('Pehle kuch text likhein!');
+      items.unshift({ title: title || 'Saved Note', text });
+      save();
+      render();
+      document.getElementById('titleInput').value = '';
+      document.getElementById('textInput').value = '';
+    }
+
+    function copyText(index, btn) {
+      navigator.clipboard.writeText(items[index].text).then(() => {
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = 'Copy';
+          btn.classList.remove('copied');
+        }, 1200);
+      });
+    }
+
+    function deleteItem(index) {
+      items.splice(index, 1);
+      save();
+      render();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    render();
+  </script>
+</body>
+</html>
