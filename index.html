@@ -1,656 +1,111 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Snap &amp; Live Wear Mirror | IRON-MAN-KI-LAB</title>
-  <style>
-    :root {
-      --bg: #090d16;
-      --panel: #111827;
-      --card: #1a2334;
-      --border: #28354d;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
-      --success: #22c55e;
-      --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
-    .wrap { max-width: 1180px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-    h1 { font-size: 1.5rem; color: var(--accent); }
-    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
-    .status { background: var(--panel); border: 1px solid var(--border); padding: 8px 14px; border-radius: 999px; font-size: 0.84rem; color: var(--accent); }
-
-    .settings-bar {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 16px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 12px;
-      align-items: start;
-    }
-    .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
-    input[type="text"], select {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 0.85rem;
-    }
-    .space-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
-    .space-badge {
-      font-size: 0.75rem;
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--muted);
-      flex: 1;
-      min-width: 150px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .space-badge.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.1); }
-    .space-badge.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); }
-    .space-badge.err { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1); }
-
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
-    .box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-    .box-title { font-size: 1rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-    .badge { font-size: 0.75rem; background: var(--card); color: var(--accent); padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); }
-
-    .media-frame {
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      background: #05080f;
-      border: 1px dashed var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-    video, canvas, img.main-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .hidden { display: none !important; }
-    .placeholder { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 16px; }
-
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, a.btn-dl {
-      cursor: pointer;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      transition: 0.18s;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      text-decoration: none;
-    }
-    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
-    .btn-primary { background: var(--accent); color: #05101d; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-sec { background: var(--card); color: var(--text); border: 1px solid var(--border); }
-    .btn-sec:hover { border-color: var(--accent); }
-    .btn-live.active { background: var(--warn); color: #1a1102; }
-    .btn-run { width: 100%; padding: 11px; font-size: 0.92rem; background: var(--success); color: #052e16; }
-    .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-dl { background: #1d4ed8; color: #fff; }
-
-    .file-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-    }
-    .file-box label {
-      display: block;
-      font-size: 0.76rem;
-      color: var(--accent);
-      font-weight: 600;
-      margin-bottom: 5px;
-    }
-    input[type="file"] {
-      width: 100%;
-      font-size: 0.8rem;
-      color: var(--text);
-    }
-    .hint { font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
-    .log-box {
-      background: #070b14;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.78rem;
-      color: #cbd5e1;
-      min-height: 64px;
-      white-space: pre-wrap;
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>AI Snap &amp; Live Wear Mirror</h1>
-        <p class="sub">Hugging Face AI Only + Space Options + Availability Checker</p>
-      </div>
-      <div class="status" id="statusPill">Status: Ready</div>
-    </header>
-
-    <div class="settings-bar">
-      <div class="field">
-        <label for="aiMode">Engine Mode</label>
-        <select id="aiMode">
-          <option value="hf_only" selected>Hugging Face AI Only</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="spaceSelect">Hugging Face Space Options</label>
-        <select id="spaceSelect" onchange="onSpaceSelectChange()">
-          <option value="Nymbo/Virtual-Try-On" selected>Nymbo/Virtual-Try-On</option>
-          <option value="levihsu/OOTDiffusion">levihsu/OOTDiffusion</option>
-          <option value="Kwai-Kolors/Kolors-Virtual-Try-On">Kwai-Kolors/Kolors-Virtual-Try-On</option>
-          <option value="yisol/IDM-VTON">yisol/IDM-VTON</option>
-          <option value="HumanAIGC/OutfitAnyone">HumanAIGC/OutfitAnyone</option>
-          <option value="franciszzj/Leffa">franciszzj/Leffa</option>
-          <option value="__custom__">Custom Space ID...</option>
-        </select>
-        <input type="text" id="spaceId" value="Nymbo/Virtual-Try-On" placeholder="owner/space-name" style="margin-top:6px;" oninput="syncSelectWithInput()" />
-        <div class="space-row">
-          <button class="btn-sec btn-sm" type="button" id="checkSpaceBtn" onclick="checkSpaceAvailability()">Check Space</button>
-          <button class="btn-sec btn-sm" type="button" id="checkThreeBtn" onclick="checkTopThreeSpaces()">Check 3 Spaces</button>
-          <div class="space-badge" id="spaceAvailBadge">Space status: Not checked yet</div>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="liveInterval">Live Wear Auto-Snap Interval</label>
-        <select id="liveInterval">
-          <option value="20000" selected>Every 20 sec (Queue Friendly)</option>
-          <option value="15000">Every 15 sec</option>
-          <option value="25000">Every 25 sec</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="grid">
-      <!-- 1. Person / Live Camera -->
-      <div class="box">
-        <div class="box-title">
-          <span>1. Insaan (Live Wear / Snap)</span>
-          <span class="badge">Person</span>
-        </div>
-
-        <div class="media-frame">
-          <video id="video" class="hidden" autoplay playsinline></video>
-          <canvas id="canvas" class="hidden"></canvas>
-          <img id="personPreview" class="main-img hidden" alt="Person preview" />
-          <div id="personPlaceholder" class="placeholder">Camera on karein ya neeche se insaan ki photo chunein</div>
-        </div>
-
-        <div class="file-box">
-          <label for="personFile">Select Person Photo (File Picker)</label>
-          <input type="file" id="personFile" accept="image/*" onchange="handlePersonUpload(event)" />
-        </div>
-
-        <div class="btn-row">
-          <button class="btn-primary" type="button" onclick="startCamera()">Start Camera</button>
-          <button class="btn-sec" type="button" onclick="snapPhoto()">Snap Photo</button>
-          <button class="btn-sec btn-live" type="button" id="liveWearBtn" onclick="toggleLiveWear()">Live Wear: OFF</button>
-        </div>
-        <p class="hint">Upar file picker se insaan ki photo chunein ya camera snap lein.</p>
-      </div>
-
-      <!-- 2. Item / Thing to Wear -->
-      <div class="box">
-        <div class="box-title">
-          <span>2. Saamaan (Thing to Wear)</span>
-          <span class="badge">Item</span>
-        </div>
-
-        <div class="media-frame">
-          <img id="itemPreview" class="main-img hidden" alt="Item preview" />
-          <div id="itemPlaceholder" class="placeholder">Neeche se jo saamaan pehnana hai uski photo chunein</div>
-        </div>
-
-        <div class="file-box">
-          <label for="itemFile">Select Saamaan / Outfit Photo (File Picker)</label>
-          <input type="file" id="itemFile" accept="image/*" onchange="handleItemUpload(event)" />
-        </div>
-
-        <div class="btn-row">
-          <button class="btn-sec" type="button" onclick="clearItem()">Clear Saamaan</button>
-        </div>
-
-        <input type="text" id="itemDesc" placeholder="Description (jaise: blue cap, jacket, shirt)" />
-        <p class="hint">Sirf Hugging Face Space AI se result banega; busy hone par koi fallback nahi hoga.</p>
-      </div>
-
-      <!-- 3. AI Result & Progress -->
-      <div class="box">
-        <div class="box-title">
-          <span>3. AI Result &amp; Live Status</span>
-          <span class="badge">Output</span>
-        </div>
-
-        <div class="media-frame">
-          <img id="resultImg" class="main-img hidden" alt="AI output" />
-          <div id="resultPlaceholder" class="placeholder">Dono photos ready karke "Wear This Thing" dabayein</div>
-        </div>
-
-        <div class="log-box" id="progressLog">Idle — Hugging Face AI Only mode active.</div>
-
-        <div class="btn-row">
-          <button class="btn-run" type="button" id="runBtn" onclick="runTryOn(false)">Wear This Thing (AI)</button>
-          <a id="downloadBtn" class="btn-sec btn-dl hidden" download="ai-wear-result.png">Download Result</a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script type="module">
-    import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/+esm";
-
-    let stream = null;
-    let personBlob = null;
-    let itemBlob = null;
-    let personDataUrl = null;
-    let itemDataUrl = null;
-    let liveTimer = null;
-    let liveWearActive = false;
-    let isRunningAI = false;
-
-    function setStatus(msg) {
-      document.getElementById('statusPill').textContent = 'Status: ' + msg;
-    }
-
-    function logStep(msg) {
-      const box = document.getElementById('progressLog');
-      const time = new Date().toLocaleTimeString();
-      box.textContent = `[${time}] ${msg}`;
-    }
-
-    function setSpaceBadge(text, state = '') {
-      const badge = document.getElementById('spaceAvailBadge');
-      badge.textContent = text;
-      badge.className = 'space-badge' + (state ? ' ' + state : '');
-    }
-
-    window.onSpaceSelectChange = function() {
-      const sel = document.getElementById('spaceSelect');
-      const input = document.getElementById('spaceId');
-      if (sel.value !== '__custom__') {
-        input.value = sel.value;
-        window.checkSpaceAvailability();
-      } else {
-        input.focus();
-        setSpaceBadge('Enter custom owner/space & click Check', 'warn');
-      }
-    };
-
-    window.syncSelectWithInput = function() {
-      const sel = document.getElementById('spaceSelect');
-      const val = document.getElementById('spaceId').value.trim();
-      const matched = Array.from(sel.options).some(opt => opt.value === val);
-      sel.value = matched ? val : '__custom__';
-      setSpaceBadge('Space modified — click Check Space', '');
-    };
-
-    async function fetchSingleSpaceStatus(spaceId) {
-      const res = await fetch(`https://huggingface.co/api/spaces/${encodeURIComponent(spaceId)}`, {
-        cache: 'no-store'
-      });
-
-      if (res.status === 404) {
-        return { ok: false, state: 'err', short: 'Not Found (404)', detail: `${spaceId}: Not found or private (404)` };
-      }
-      if (res.status === 401 || res.status === 403) {
-        return { ok: false, state: 'err', short: 'Private/Restricted', detail: `${spaceId}: Private or restricted (${res.status})` };
-      }
-      if (!res.ok) {
-        return { ok: false, state: 'warn', short: `HTTP ${res.status}`, detail: `${spaceId}: Status check returned HTTP ${res.status}` };
-      }
-
-      const info = await res.json();
-      const runtimeStage = info?.runtime?.stage || info?.stage || 'UNKNOWN';
-      if (info?.private) {
-        return { ok: false, state: 'err', short: 'Private', detail: `${spaceId}: Private space` };
-      }
-      if (info?.disabled) {
-        return { ok: false, state: 'err', short: 'Disabled', detail: `${spaceId}: Disabled space` };
-      }
-      if (runtimeStage === 'RUNNING') {
-        return { ok: true, state: 'ok', short: 'Available (RUNNING)', detail: `${spaceId}: Available (RUNNING)` };
-      }
-      if (runtimeStage === 'SLEEPING' || runtimeStage === 'BUILDING' || runtimeStage === 'STARTING') {
-        return { ok: true, state: 'warn', short: `${runtimeStage} (Queue/Delay)`, detail: `${spaceId}: ${runtimeStage} (may delay/queue on first call)` };
-      }
-      return { ok: false, state: 'warn', short: `Status: ${runtimeStage}`, detail: `${spaceId}: Runtime stage ${runtimeStage}` };
-    }
-
-    window.checkSpaceAvailability = async function() {
-      const spaceId = document.getElementById('spaceId').value.trim();
-      if (!spaceId || !spaceId.includes('/')) {
-        setSpaceBadge('Invalid Space ID (use owner/space)', 'err');
-        return false;
-      }
-
-      const btn = document.getElementById('checkSpaceBtn');
-      btn.disabled = true;
-      setSpaceBadge('Checking...', 'warn');
-      logStep(`Checking availability for ${spaceId}...`);
-
-      try {
-        const result = await fetchSingleSpaceStatus(spaceId);
-        setSpaceBadge(result.short, result.state);
-        logStep(result.detail);
-        return result.ok;
-      } catch (err) {
-        setSpaceBadge('Check Failed', 'err');
-        logStep(`Error checking ${spaceId}: ${err.message || err}`);
-        return false;
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    window.checkTopThreeSpaces = async function() {
-      const targets = [
-        'Nymbo/Virtual-Try-On',
-        'levihsu/OOTDiffusion',
-        'Kwai-Kolors/Kolors-Virtual-Try-On'
-      ];
-      const btn = document.getElementById('checkThreeBtn');
-      btn.disabled = true;
-      setSpaceBadge('Checking 3 spaces...', 'warn');
-      logStep('Checking Nymbo/Virtual-Try-On, levihsu/OOTDiffusion, and Kwai-Kolors/Kolors-Virtual-Try-On...');
-
-      const lines = [];
-      for (const id of targets) {
-        try {
-          const r = await fetchSingleSpaceStatus(id);
-          lines.push(`• ${r.detail}`);
-        } catch (err) {
-          lines.push(`• ${id}: Check error (${err.message || err})`);
-        }
-      }
-
-      setSpaceBadge('3-Space check complete (see log)', 'ok');
-      logStep(lines.join('\n'));
-      btn.disabled = false;
-    };
-
-    function readFileAsDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('FileReader failed while reading image.'));
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function getPreviewSrc(file) {
-      const objectUrl = URL.createObjectURL(file);
-      try {
-        const dataUrl = await readFileAsDataUrl(file);
-        return { previewSrc: dataUrl, objectUrl };
-      } catch (_) {
-        return { previewSrc: objectUrl, objectUrl };
-      }
-    }
-
-    window.startCamera = async function() {
-      try {
-        if (stream) stream.getTracks().forEach(t => t.stop());
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-        const video = document.getElementById('video');
-        video.srcObject = stream;
-        video.classList.remove('hidden');
-        document.getElementById('canvas').classList.add('hidden');
-        document.getElementById('personPreview').classList.add('hidden');
-        document.getElementById('personPlaceholder').classList.add('hidden');
-        setStatus('Camera Live');
-        logStep('Live camera started.');
-      } catch (err) {
-        alert('Camera permission allow karein ya file picker se photo chunein.');
-        setStatus('Camera Blocked');
-        logStep('Camera access failed: ' + err.message);
-      }
-    };
-
-    function captureFrameDataAndBlob() {
-      return new Promise(resolve => {
-        const video = document.getElementById('video');
-        if (stream && !video.classList.contains('hidden') && video.videoWidth) {
-          const canvas = document.getElementById('canvas');
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-          canvas.toBlob(blob => resolve({ blob, dataUrl }), 'image/jpeg', 0.9);
-        } else {
-          resolve({ blob: personBlob, dataUrl: personDataUrl });
-        }
-      });
-    }
-
-    window.snapPhoto = async function() {
-      const { blob, dataUrl } = await captureFrameDataAndBlob();
-      if (!blob || !dataUrl) return alert('Pehle "Start Camera" dabayein ya person photo chunein!');
-      personBlob = blob;
-      personDataUrl = dataUrl;
-
-      const preview = document.getElementById('personPreview');
-      preview.src = dataUrl;
-      preview.classList.remove('hidden');
-      document.getElementById('video').classList.add('hidden');
-      document.getElementById('personPlaceholder').classList.add('hidden');
-      if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-        stream = null;
-      }
-      setStatus('Photo Snapped');
-      logStep('Captured snapshot from camera.');
-    };
-
-    window.handlePersonUpload = async function(e) {
-      const input = e.target;
-      const file = input && input.files && input.files[0];
-      if (!file) return;
-      try {
-        personBlob = file;
-        const { previewSrc } = await getPreviewSrc(file);
-        personDataUrl = previewSrc;
-        const preview = document.getElementById('personPreview');
-        preview.src = previewSrc;
-        preview.classList.remove('hidden');
-        document.getElementById('video').classList.add('hidden');
-        document.getElementById('canvas').classList.add('hidden');
-        document.getElementById('personPlaceholder').classList.add('hidden');
-        setStatus('Person Photo Loaded');
-        logStep(`Loaded person image: ${file.name} (${Math.round(file.size / 1024)} KB)`);
-      } catch (err) {
-        logStep('Person upload error: ' + (err.message || err));
-        alert('Person photo load nahi ho saki. Kripya dobara try karein.');
-      }
-    };
-
-    window.handleItemUpload = async function(e) {
-      const input = e.target;
-      const file = input && input.files && input.files[0];
-      if (!file) return;
-      try {
-        itemBlob = file;
-        const { previewSrc } = await getPreviewSrc(file);
-        itemDataUrl = previewSrc;
-
-        const preview = document.getElementById('itemPreview');
-        preview.src = previewSrc;
-        preview.classList.remove('hidden');
-        document.getElementById('itemPlaceholder').classList.add('hidden');
-
-        setStatus('Saamaan Photo Loaded');
-        logStep(`Loaded saamaan image: ${file.name} (${Math.round(file.size / 1024)} KB)`);
-      } catch (err) {
-        logStep('Saamaan upload error: ' + (err.message || err));
-        alert('Saamaan photo load nahi ho saki. Kripya dobara try karein.');
-      }
-    };
-
-    window.clearItem = function() {
-      itemBlob = null;
-      itemDataUrl = null;
-      document.getElementById('itemFile').value = '';
-      const preview = document.getElementById('itemPreview');
-      preview.src = '';
-      preview.classList.add('hidden');
-      document.getElementById('itemPlaceholder').classList.remove('hidden');
-      setStatus('Saamaan Cleared');
-      logStep('Cleared saamaan photo.');
-    };
-
-    window.toggleLiveWear = async function() {
-      const btn = document.getElementById('liveWearBtn');
-      if (!liveWearActive) {
-        if (!itemBlob) return alert('Pehle saamaan ki photo chunein!');
-        if (!stream) await window.startCamera();
-        liveWearActive = true;
-        btn.textContent = 'Live Wear: ON';
-        btn.classList.add('active');
-        setStatus('Live Wear Active');
-        logStep('Live Wear mode ON — auto AI snap started.');
-
-        const intervalMs = Number(document.getElementById('liveInterval').value) || 20000;
-        window.runTryOn(true);
-        liveTimer = setInterval(() => {
-          if (liveWearActive && !isRunningAI) {
-            window.runTryOn(true);
-          }
-        }, intervalMs);
-      } else {
-        liveWearActive = false;
-        btn.textContent = 'Live Wear: OFF';
-        btn.classList.remove('active');
-        clearInterval(liveTimer);
-        liveTimer = null;
-        setStatus('Live Wear Stopped');
-        logStep('Live Wear mode turned OFF.');
-      }
-    };
-
-    function extractImageUrl(data) {
-      if (!data) return null;
-      const arr = Array.isArray(data) ? data : [data];
-      for (const item of arr) {
-        if (typeof item === 'string' && (item.startsWith('http') || item.startsWith('data:image'))) return item;
-        if (item?.url) return item.url;
-        if (item?.image?.url) return item.image.url;
-        if (Array.isArray(item) && item[0]?.url) return item[0].url;
-      }
-      return null;
-    }
-
-    async function invokeRemoteSpace(client, activeBlob, itemBlob, desc) {
-      const attempts = [
-        () => client.predict('/tryon', [
-          { background: activeBlob, layers: [], composite: null },
-          itemBlob,
-          desc,
-          true,
-          true,
-          25,
-          42
-        ]),
-        () => client.predict('/try_on', [activeBlob, itemBlob, desc]),
-        () => client.predict(0, [activeBlob, itemBlob, desc]),
-        () => client.predict(0, [activeBlob, itemBlob])
-      ];
-
-      let lastErr = null;
-      for (const fn of attempts) {
-        try {
-          const res = await fn();
-          if (extractImageUrl(res?.data)) return res;
-          lastErr = new Error('Endpoint responded without an image URL.');
-        } catch (err) {
-          lastErr = err;
-        }
-      }
-      throw lastErr || new Error('All remote Space prediction endpoints failed.');
-    }
-
-    window.runTryOn = async function(fromLive = false) {
-      if (isRunningAI) return;
-      const { blob: activeBlob } = fromLive
-        ? await captureFrameDataAndBlob()
-        : { blob: personBlob };
-
-      if (!activeBlob) return alert('Pehle camera snap lein ya insaan ki photo chunein!');
-      if (!itemBlob) return alert('Pehle saamaan ki photo chunein!');
-
-      const spaceId = document.getElementById('spaceId').value.trim();
-      const desc = document.getElementById('itemDesc').value.trim() || 'wearable item';
-
-      if (!spaceId) return alert('Hugging Face Space ID daalein!');
-
-      isRunningAI = true;
-      const runBtn = document.getElementById('runBtn');
-      runBtn.disabled = true;
-      setStatus('Connecting AI...');
-      logStep(`Connecting to Hugging Face Space: ${spaceId}...`);
-
-      try {
-        const client = await Client.connect(spaceId);
-        setStatus('AI Generating...');
-        logStep('Connected! Waiting for remote AI model response...');
-
-        const prediction = await invokeRemoteSpace(client, activeBlob, itemBlob, desc);
-        const outUrl = extractImageUrl(prediction?.data);
-        if (!outUrl) {
-          throw new Error('AI response received, but no image URL found.');
-        }
-
-        const resImg = document.getElementById('resultImg');
-        resImg.src = outUrl;
-        resImg.classList.remove('hidden');
-        document.getElementById('resultPlaceholder').classList.add('hidden');
-
-        const dlBtn = document.getElementById('downloadBtn');
-        dlBtn.href = outUrl;
-        dlBtn.classList.remove('hidden');
-
-        setStatus('AI Result Ready');
-        logStep('Success! Real AI result generated and displayed.');
-      } catch (err) {
-        console.error(err);
-        setStatus('AI Busy / Error');
-        logStep(`Error: ${err.message || err}\nNo fallback used. Space may be busy, sleeping, queued, or using a different API signature.`);
-        if (!fromLive) {
-          alert('AI Space abhi busy, queued ya unreachable hai. Log box mein detail dekhein.');
-        }
-      } finally {
-        isRunningAI = false;
-        runBtn.disabled = false;
-      }
-    };
-
-    window.checkSpaceAvailability();
-  </script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Snap & Live Wear Mirror</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#080c14;color:#e5e7eb;font-family:system-ui,sans-serif}
+h1{margin:0;color:#38bdf8;font-size:26px}.sub{color:#9ca3af;font-size:13px;margin:4px 0 16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pill{border:1px solid #38bdf8;color:#38bdf8;border-radius:20px;padding:8px 16px;font-size:13px;background:#0f1a2b}
+.panel{background:#0f1726;border:1px solid #1f2a3d;border-radius:14px;padding:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:16px}
+label.l{display:block;font-size:12px;color:#9ca3af;margin-bottom:6px}
+select,input[type=text],input[type=password]{width:100%;background:#1a2438;color:#e5e7eb;border:1px solid #2a3750;border-radius:8px;padding:10px;font-size:14px}
+button{background:#1a2438;color:#e5e7eb;border:1px solid #2a3750;border-radius:8px;padding:9px 13px;font-weight:600;cursor:pointer;font-size:13px}
+button.p{background:#38bdf8;color:#04121f;border:0}button.g{background:#22c55e;color:#04210f;border:0;width:100%;padding:13px;font-size:15px}
+button:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.ch b{font-size:16px}
+.tag{font-size:11px;color:#38bdf8;background:#13243a;border:1px solid #1d4468;border-radius:6px;padding:3px 9px;font-weight:700}
+.box{height:420px;border:1px dashed #2a3750;border-radius:10px;background:#04070d;display:flex;align-items:center;justify-content:center;text-align:center;color:#8b95a7;font-size:14px;padding:20px;overflow:hidden}
+.box img,.box video{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.fp{background:#1a2438;border:1px solid #2a3750;border-radius:8px;padding:10px;margin-top:12px}.fp span{font-size:12px;color:#38bdf8;font-weight:700;display:block;margin-bottom:6px}
+#log{background:#04070d;border:1px solid #2a3750;border-radius:8px;padding:10px;margin:12px 0;font-size:13px;height:70px;overflow:auto;white-space:pre-wrap}
+.small{font-size:12px;color:#9ca3af;margin-top:8px}
+</style></head><body>
+<div class="top"><div><h1>AI Snap & Live Wear Mirror</h1><div class="sub">Hugging Face AI + Space options + availability checker</div></div><div class="pill" id="pill">Status: Ready</div></div>
+
+<div class="opts panel" style="display:grid">
+  <div><label class="l">Hugging Face Space</label>
+    <select id="space">
+      <option value="auto">Auto (smart: skips busy Spaces)</option>
+      <option value="Nymbo/Virtual-Try-On">Nymbo/Virtual-Try-On</option>
+      <option value="levihsu/OOTDiffusion">levihsu/OOTDiffusion</option>
+      <option value="Kwai-Kolors/Kolors-Virtual-Try-On">Kwai-Kolors/Kolors-Virtual-Try-On</option>
+      <option value="yisol/IDM-VTON">yisol/IDM-VTON</option>
+      <option value="HumanAIGC/OutfitAnyone">HumanAIGC/OutfitAnyone</option>
+      <option value="franciszzj/Leffa">franciszzj/Leffa</option>
+      <option value="zhengchong/CatVTON">zhengchong/CatVTON</option>
+      <option value="custom">Custom Space ID...</option>
+    </select>
+    <input type="text" id="custom" placeholder="owner/space-name" style="display:none;margin-top:8px">
+    <div class="row"><button id="chk1">Check Space</button><button id="chk3">Check all Spaces</button></div></div>
+  <div><label class="l">Live Wear Auto-Snap Interval</label>
+    <select id="int"><option value="10">Every 10 sec</option><option value="20" selected>Every 20 sec (Queue Friendly)</option><option value="30">Every 30 sec</option><option value="60">Every 60 sec</option></select></div>
+  <div><label class="l">HF Token (optional, helps with free GPU quota)</label>
+    <input type="password" id="tok" placeholder="hf_..."><div class="small">Stays in your browser only.</div></div>
+</div>
+
+<div class="cols">
+  <div class="panel"><div class="ch"><b>1. Insaan (Live Wear / Snap)</b><span class="tag">Person</span></div>
+    <div class="box" id="pbox">Camera on karein ya neeche se insaan ki photo chunein</div>
+    <div class="fp"><span>Select Person Photo (File Picker)</span><input type="file" id="pf" accept="image/*"></div>
+    <div class="row"><button class="p" id="cam">Start Camera</button><button id="snap">Snap Photo</button><button id="live">Live Wear: OFF</button></div>
+    <div class="small">Stand back so your full upper body is visible.</div></div>
+
+  <div class="panel"><div class="ch"><b>2. Saamaan (Thing to Wear)</b><span class="tag">Item</span></div>
+    <div class="box" id="ibox">Neeche se jo saamaan pehnana hai uski photo chunein</div>
+    <div class="fp"><span>Select Saamaan / Outfit Photo (File Picker)</span><input type="file" id="if" accept="image/*"></div>
+    <div class="row"><button id="clr">Clear Saamaan</button></div>
+    <input type="text" id="desc" placeholder="Description (jaise: blue cap, jacket, shirt)" style="margin-top:10px"></div>
+
+  <div class="panel"><div class="ch"><b>3. AI Result & Live Status</b><span class="tag">Output</span></div>
+    <div class="box" id="rbox">Dono photos ready karke "Wear This Thing" dabayein</div>
+    <div id="log"></div>
+    <button class="g" id="wear">Wear This Thing (AI)</button></div>
+</div>
+
+<script type="module">
+import {Client,handle_file} from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
+const $=i=>document.getElementById(i);
+let personBlob=null,itemBlob=null,stream=null,video=null,busy=false,liveTimer=null;
+const clients={};
+const PRESETS=["yisol/IDM-VTON","Kwai-Kolors/Kolors-Virtual-Try-On","levihsu/OOTDiffusion","HumanAIGC/OutfitAnyone","franciszzj/Leffa","zhengchong/CatVTON","Nymbo/Virtual-Try-On"];
+
+// ---- saved settings ----
+try{const s=JSON.parse(localStorage.getItem('lw')||'{}');if(s.space)$('space').value=s.space;if(s.custom)$('custom').value=s.custom;if(s.tok)$('tok').value=s.tok;if(s.int)$('int').value=s.int;}catch(e){}
+const save=()=>{try{localStorage.setItem('lw',JSON.stringify({space:$('space').value,custom:$('custom').value,tok:$('tok').value,int:$('int').value}));}catch(e){}};
+$('space').onchange=()=>{$('custom').style.display=$('space').value==='custom'?'block':'none';save();};
+$('space').onchange();['custom','tok','int'].forEach(i=>$(i).onchange=save);
+const spaceId=()=>($('space').value==='custom'?$('custom').value.trim():$('space').value);
+
+// ---- helpers ----
+const log=m=>{const l=$('log');l.textContent+=`[${new Date().toLocaleTimeString()}] ${m}\n`;l.scrollTop=l.scrollHeight;};
+const status=t=>$('pill').textContent='Status: '+t;
+const show=(box,url)=>{box.innerHTML='';const i=new Image();i.src=url;box.appendChild(i);};
+
+// ---- person / item inputs ----
+$('pf').onchange=e=>{const f=e.target.files[0];if(!f)return;stopCam();personBlob=f;show($('pbox'),URL.createObjectURL(f));};
+$('if').onchange=e=>{const f=e.target.files[0];if(!f)return;itemBlob=f;show($('ibox'),URL.createObjectURL(f));};
+$('clr').onclick=()=>{itemBlob=null;$('if').value='';$('ibox').textContent='Neeche se jo saamaan pehnana hai uski photo chunein';};
+async function startCam(){
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:720,height:960},audio:false});
+    video=document.createElement('video');video.playsInline=true;video.muted=true;video.srcObject=stream;await video.play();
+    $('pbox').innerHTML='';$('pbox').appendChild(video);$('cam').textContent='Stop Camera';}
+  catch(e){log('Camera error: '+e.message+' (needs HTTPS or localhost)');}}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;video=null;$('cam').textContent='Start Camera';}if(liveTimer)toggleLive(false);}
+$('cam').onclick=()=>stream?stopCam():startCam();
+function snapBlob(){return new Promise(res=>{const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
+  c.getContext('2d').drawImage(video,0,0);c.toBlob(res,'image/jpeg',0.92);});}
+$('snap').onclick=async()=>{if(!video){log('Start the camera first.');return;}
+  personBlob=await snapBlob();const url=URL.createObjectURL(personBlob);stopCam();show($('pbox'),url);log('Photo snapped.');};
+
+// ---- space checker ----
+async function check(id){
+  try{const r=await fetch('https://huggingface.co/api/spaces/'+id);
+    if(r.status===404)return `${id}: Not found or private (404)`;
+    if(!r.ok)return `${id}: HTTP ${r.status}`;
+    const j=await r.json();const st=j.runtime?.stage||'unknown';
+    const note={RUNNING:'online ✓',SLEEPING:'sleeping (will wake on first
