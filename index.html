@@ -108,4 +108,70 @@ async function check(id){
     if(r.status===404)return `${id}: Not found or private (404)`;
     if(!r.ok)return `${id}: HTTP ${r.status}`;
     const j=await r.json();const st=j.runtime?.stage||'unknown';
-    const note={RUNNING:'online ✓',SLEEPING:'sleeping (will wake on first
+    const note={RUNNING:'online ✓',SLEEPING:'sleeping (will wake on first use)',PAUSED:'paused ✗',BUILD_ERROR:'build error ✗',RUNTIME_ERROR:'runtime error ✗'}[st]||st;
+    return `${id}: ${note}`;}
+  catch(e){return `${id}: check failed (${e.message})`;}}
+$('chk1').onclick=async()=>log(await check(spaceId()));
+$('chk3').onclick=async()=>{for(const id of PRESETS)log(await check(id));};
+
+// ---- AI call (auto-detects the Space's API) ----
+const comp=p=>String(p.component||'').toLowerCase();
+const isEditor=p=>comp(p).includes('imageeditor')||String(p.python_type?.type||'').startsWith('dict');
+const isImg=p=>isEditor(p)||/image|file/.test(comp(p));
+async function getClient(id){
+  if(!clients[id]){const tok=$('tok').value.trim();clients[id]=await Client.connect(id,tok?{hf_token:tok}:{});}
+  return clients[id];}
+async function tryOne(id){
+  log('Connecting to '+id+' ...');
+  const app=await getClient(id);
+  const api=await app.view_api();
+  const eps=Object.entries(api.named_endpoints||{}).filter(([n,e])=>e.parameters.filter(isImg).length>=2);
+  if(!eps.length)throw new Error('no 2-image try-on endpoint');
+  const [name,ep]=eps.find(([n])=>/try|wear|run|predict/i.test(n))||eps[0];
+  const payload={};let n=0;
+  for(const p of ep.parameters){
+    const key=p.parameter_name;
+    if(isImg(p)){
+      const blob=n===0?personBlob:itemBlob;n++;
+      payload[key]=isEditor(p)?{background:handle_file(blob),layers:[],composite:null}:handle_file(blob);
+    }else if(/textbox/.test(comp(p))&&!/negative/i.test(key)){payload[key]=$('desc').value||'clothing';}
+    else if(!p.parameter_has_default){payload[key]=/checkbox/.test(comp(p))?true:/number|slider/.test(comp(p))?(/seed/i.test(key)?42:(p.parameter_default??30)):'';}
+  }
+  log(`Sending to ${id} (${name}) ...`);
+  const res=await Promise.race([app.predict(name,payload),new Promise((_,rj)=>setTimeout(()=>rj(new Error('queue too long (timeout)')),150000))]);
+  const url=(res.data||[]).map(d=>d?.url||(typeof d==='string'&&d.startsWith('http')?d:null)).find(Boolean);
+  if(!url)throw new Error('no image returned');
+  return url;}
+async function wear(){
+  if(busy)return;
+  if(!personBlob||!itemBlob){log('Upload/snap a person photo AND an item photo first.');return;}
+  busy=true;$('wear').disabled=true;status('Working...');
+  let ids;
+  if($('space').value==='auto'){
+    ids=[...PRESETS];let g=null;try{g=localStorage.getItem('lwGood');}catch(e){}
+    if(g&&ids.includes(g))ids=[g,...ids.filter(x=>x!==g)]; // last working Space goes first
+  }else ids=[spaceId()];
+  let done=false;
+  for(const id of ids){
+    if(!id)continue;
+    if(ids.length>1){const m=await check(id);if(!/online|sleeping/.test(m)){log('Skipping - '+m);continue;}}
+    try{const url=await tryOne(id);show($('rbox'),url);log('Done ✓ via '+id);
+      try{localStorage.setItem('lwGood',id);}catch(e){}done=true;break;}
+    catch(e){log(id+' failed: '+(e.message||JSON.stringify(e)));if(ids.length>1)log('Trying next Space...');}
+  }
+  if(!done)log('No Space worked right now. Try again in a minute, or add a HF token.');
+  status(done?'Ready':'Error');
+  busy=false;$('wear').disabled=false;}
+$('wear').onclick=wear;
+
+// ---- live wear (auto snap) ----
+function toggleLive(on){
+  if(on===false||liveTimer){clearInterval(liveTimer);liveTimer=null;$('live').textContent='Live Wear: OFF';return;}
+  if(!stream){log('Start the camera first.');return;}
+  if(!itemBlob){log('Choose an item photo first.');return;}
+  $('live').textContent='Live Wear: ON';log('Live Wear started.');
+  const tick=async()=>{if(busy||!video)return;personBlob=await snapBlob();await wear();};
+  tick();liveTimer=setInterval(tick,+$('int').value*1000);}
+$('live').onclick=()=>toggleLive();
+</script>
+</body></html>
