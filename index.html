@@ -3,27 +3,56 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Snap & Live Wear Mirror</title>
 <style>
+:root{--v:#a78bfa;--b:#7dd3fc;--bg:#080520}
 *{box-sizing:border-box}
-body{margin:0;padding:24px;background:#080c14;color:#e5e7eb;font-family:system-ui,sans-serif}
-h1{margin:0;color:#38bdf8;font-size:26px}.sub{color:#9ca3af;font-size:13px;margin:4px 0 16px}
+html{background:var(--bg)}
+body{margin:0;padding:24px;min-height:100vh;color:#e9e7ff;font-family:system-ui,sans-serif;
+  background:var(--bg) url(bg.jpg) center/cover fixed no-repeat}
+body::before{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;opacity:.55;mix-blend-mode:screen;
+  background:radial-gradient(circle at 25% 30%,rgba(125,211,252,.35),transparent 35%),
+             radial-gradient(circle at 75% 25%,rgba(167,139,250,.40),transparent 38%),
+             radial-gradient(circle at 50% 80%,rgba(99,102,241,.40),transparent 40%);
+  animation:drift 28s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(8,5,32,.55),rgba(8,5,32,.78))}
+body>*{position:relative;z-index:1}
+@keyframes drift{from{transform:rotate(0) scale(1)}to{transform:rotate(25deg) scale(1.15)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.35;transform:scale(.8)}}
+h1{margin:0;font-size:28px;display:flex;align-items:center;gap:12px;
+  background:linear-gradient(90deg,#bae6fd,#c4b5fd,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1::before{content:"";width:34px;height:34px;border-radius:50%;flex:none;
+  background:conic-gradient(from 0deg,#7dd3fc,#a78bfa,#f5f3ff,#7dd3fc);
+  box-shadow:0 0 18px 4px rgba(125,211,252,.55),inset 0 0 8px rgba(255,255,255,.7);animation:spin 6s linear infinite}
+.sub{color:#b9b4e6;font-size:13px;margin:6px 0 18px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.pill{border:1px solid #38bdf8;color:#38bdf8;border-radius:20px;padding:8px 16px;font-size:13px;background:#0f1a2b}
-.panel{background:#0f1726;border:1px solid #1f2a3d;border-radius:14px;padding:14px}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:16px}
-label.l{display:block;font-size:12px;color:#9ca3af;margin-bottom:6px}
-select,input[type=text],input[type=password]{width:100%;background:#1a2438;color:#e5e7eb;border:1px solid #2a3750;border-radius:8px;padding:10px;font-size:14px}
-button{background:#1a2438;color:#e5e7eb;border:1px solid #2a3750;border-radius:8px;padding:9px 13px;font-weight:600;cursor:pointer;font-size:13px}
-button.p{background:#38bdf8;color:#04121f;border:0}button.g{background:#22c55e;color:#04210f;border:0;width:100%;padding:13px;font-size:15px}
+.pill{display:flex;align-items:center;gap:8px;border:1px solid rgba(125,211,252,.6);color:#bae6fd;border-radius:20px;padding:8px 16px;font-size:13px;
+  background:rgba(20,16,60,.55);backdrop-filter:blur(8px);box-shadow:0 0 14px rgba(125,211,252,.25)}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#7dd3fc;box-shadow:0 0 8px #7dd3fc;animation:pulse 1.8s infinite}
+.panel{background:rgba(18,14,52,.55);border:1px solid rgba(167,139,250,.28);border-radius:18px;padding:16px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 40px rgba(60,40,160,.25),inset 0 0 30px rgba(125,211,252,.04)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:18px}
+label.l{display:block;font-size:12px;color:#b9b4e6;margin-bottom:6px}
+select,input[type=text],input[type=password]{width:100%;background:rgba(10,8,38,.7);color:#eceaff;border:1px solid rgba(167,139,250,.35);border-radius:10px;padding:10px;font-size:14px;outline:none}
+select:focus,input:focus{border-color:#7dd3fc;box-shadow:0 0 0 3px rgba(125,211,252,.18)}
+button{background:rgba(40,30,100,.6);color:#eceaff;border:1px solid rgba(167,139,250,.4);border-radius:10px;padding:9px 13px;font-weight:600;cursor:pointer;font-size:13px;transition:.2s}
+button:hover{box-shadow:0 0 14px rgba(167,139,250,.5);transform:translateY(-1px)}
+button.p{background:linear-gradient(135deg,#7dd3fc,#a78bfa);color:#0b0630;border:0}
+button.g{background:linear-gradient(135deg,#7dd3fc,#8b5cf6 60%,#c084fc);color:#0b0630;border:0;width:100%;padding:13px;font-size:15px;box-shadow:0 0 22px rgba(139,92,246,.55)}
+button.g:hover{box-shadow:0 0 30px rgba(125,211,252,.7)}
 button:disabled{opacity:.5;cursor:wait}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
 .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.ch b{font-size:16px}
-.tag{font-size:11px;color:#38bdf8;background:#13243a;border:1px solid #1d4468;border-radius:6px;padding:3px 9px;font-weight:700}
-.box{height:420px;border:1px dashed #2a3750;border-radius:10px;background:#04070d;display:flex;align-items:center;justify-content:center;text-align:center;color:#8b95a7;font-size:14px;padding:20px;overflow:hidden}
-.box img,.box video{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
-.fp{background:#1a2438;border:1px solid #2a3750;border-radius:8px;padding:10px;margin-top:12px}.fp span{font-size:12px;color:#38bdf8;font-weight:700;display:block;margin-bottom:6px}
-#log{background:#04070d;border:1px solid #2a3750;border-radius:8px;padding:10px;margin:12px 0;font-size:13px;height:70px;overflow:auto;white-space:pre-wrap}
-.small{font-size:12px;color:#9ca3af;margin-top:8px}
+.tag{font-size:11px;color:#bae6fd;background:rgba(125,211,252,.12);border:1px solid rgba(125,211,252,.4);border-radius:8px;padding:3px 9px;font-weight:700}
+.box{position:relative;height:420px;border:1px dashed rgba(167,139,250,.45);border-radius:14px;background:rgba(5,3,22,.6);display:flex;align-items:center;justify-content:center;text-align:center;color:#a9a3d9;font-size:14px;padding:20px;overflow:hidden}
+.box img,.box video{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+#rbox{box-shadow:inset 0 0 40px rgba(125,211,252,.08)}
+.fp{background:rgba(10,8,38,.6);border:1px solid rgba(167,139,250,.3);border-radius:10px;padding:10px;margin-top:12px}.fp span{font-size:12px;color:#bae6fd;font-weight:700;display:block;margin-bottom:6px}
+#log{background:rgba(5,3,22,.7);border:1px solid rgba(167,139,250,.3);border-radius:10px;padding:10px;margin:12px 0;font-size:13px;height:70px;overflow:auto;white-space:pre-wrap;color:#d7d3ff}
+.small{font-size:12px;color:#b9b4e6;margin-top:8px}
+#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:96px;font-weight:800;color:#fff;pointer-events:none;text-shadow:0 2px 18px #7dd3fc}
+@media (prefers-reduced-motion:reduce){body::before,h1::before,.pill::before{animation:none}}
 </style></head><body>
 <div class="top"><div><h1>AI Snap & Live Wear Mirror</h1><div class="sub">Hugging Face AI + Space options + availability checker</div></div><div class="pill" id="pill">Status: Ready</div></div>
 
@@ -46,13 +75,19 @@ button:disabled{opacity:.5;cursor:wait}
     <select id="int"><option value="10">Every 10 sec</option><option value="20" selected>Every 20 sec (Queue Friendly)</option><option value="30">Every 30 sec</option><option value="60">Every 60 sec</option></select></div>
   <div><label class="l">HF Token (optional, helps with free GPU quota)</label>
     <input type="password" id="tok" placeholder="hf_..."><div class="small">Stays in your browser only.</div></div>
+  <div><label class="l">⚡ Speed</label><select id="spd"><option value="fast" selected>Fast (smaller photos, fewer steps)</option><option value="normal">Better quality (slower)</option></select>
+    <label style="display:block;margin-top:8px;font-size:13px"><input type="checkbox" id="race" checked> Race 2 Spaces, use the first result</label></div>
 </div>
 
 <div class="cols">
   <div class="panel"><div class="ch"><b>1. Insaan (Live Wear / Snap)</b><span class="tag">Person</span></div>
     <div class="box" id="pbox">Camera on karein ya neeche se insaan ki photo chunein</div>
     <div class="fp"><span>Select Person Photo (File Picker)</span><input type="file" id="pf" accept="image/*"></div>
+    <button class="g" id="quick" style="margin-top:10px">📷 Camera On + Click Photo of Insaan</button>
+    <select id="camsel" style="margin-top:10px"><option value="">Default camera</option></select>
     <div class="row"><button class="p" id="cam">Start Camera</button><button id="snap">Snap Photo</button><button id="live">Live Wear: OFF</button></div>
+    <div class="row"><button id="flip">Flip front/back</button><button id="rfr">Refresh cameras</button><button id="dl">Download photo</button></div>
+    <div class="row" style="align-items:center;font-size:13px"><label><input type="checkbox" id="mir" checked> Mirror preview</label><label>Timer <select id="timer" style="width:auto;padding:6px"><option value="0">Off</option><option value="3" selected>3 sec</option><option value="5">5 sec</option><option value="10">10 sec</option></select></label></div>
     <div class="small">Stand back so your full upper body is visible.</div></div>
 
   <div class="panel"><div class="ch"><b>2. Saamaan (Thing to Wear)</b><span class="tag">Item</span></div>
@@ -71,7 +106,7 @@ button:disabled{opacity:.5;cursor:wait}
 import {Client,handle_file} from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 const $=i=>document.getElementById(i);
 let personBlob=null,itemBlob=null,stream=null,video=null,busy=false,liveTimer=null;
-const clients={};
+const clients={},apiCache={};
 const PRESETS=["yisol/IDM-VTON","Kwai-Kolors/Kolors-Virtual-Try-On","levihsu/OOTDiffusion","HumanAIGC/OutfitAnyone","franciszzj/Leffa","zhengchong/CatVTON","Nymbo/Virtual-Try-On"];
 
 // ---- saved settings ----
@@ -90,17 +125,76 @@ const show=(box,url)=>{box.innerHTML='';const i=new Image();i.src=url;box.append
 $('pf').onchange=e=>{const f=e.target.files[0];if(!f)return;stopCam();personBlob=f;show($('pbox'),URL.createObjectURL(f));};
 $('if').onchange=e=>{const f=e.target.files[0];if(!f)return;itemBlob=f;show($('ibox'),URL.createObjectURL(f));};
 $('clr').onclick=()=>{itemBlob=null;$('if').value='';$('ibox').textContent='Neeche se jo saamaan pehnana hai uski photo chunein';};
+// ---- camera (upgraded) ----
+const overlay=document.createElement('div');overlay.id='ov';
+const camSel=$('camsel');let facing='user',mirror=true;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function listCams(){
+  try{
+    const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput');
+    let keep=camSel.value;if(!keep){try{keep=localStorage.getItem('lwCam')||'';}catch(e){}}
+    camSel.innerHTML='<option value="">Default camera</option>'+d.map((x,i)=>`<option value="${x.deviceId}">${x.label||'Camera '+(i+1)}</option>`).join('');
+    if([...camSel.options].some(o=>o.value===keep))camSel.value=keep;
+  }catch(e){}}
+const camErr=e=>({
+  NotAllowedError:'Camera blocked. Click the lock icon in the address bar, allow Camera, refresh. Also check Windows Settings > Privacy > Camera.',
+  NotFoundError:'No camera found. Plug it in, or check the camera on/off key.',
+  NotReadableError:'Camera is busy or stuck. Close Zoom/Teams/OBS/other tabs, or pick another camera.',
+  AbortError:'Camera timed out. Pick another camera from the list, or restart the browser/computer.'
+}[e&&e.name]||(e&&e.message)||String(e));
+function checkPicture(){
+  if(!video)return;
+  try{
+    const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');
+    g.drawImage(video,0,0,32,32);const d=g.getImageData(0,0,32,32).data,n=d.length/4;
+    let r=0,gr=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gr+=d[i+1];b+=d[i+2];}r/=n;gr/=n;b/=n;
+    let v=0;for(let i=0;i<d.length;i+=4)v+=(d[i]-r)**2+(d[i+1]-gr)**2+(d[i+2]-b)**2;v/=n*3;
+    if(v<15||(gr>r+25&&gr>b+25))log('⚠ Picture looks blank or green. Pick another camera in the list, close other camera apps, or turn off hardware acceleration in browser settings.');
+  }catch(e){}}
 async function startCam(){
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:720,height:960},audio:false});
+  stopCam(true);
+  const id=camSel.value,base=id?{deviceId:{exact:id}}:{facingMode:facing};
+  const tries=[{...base,width:{ideal:1280},height:{ideal:720}},{...base,width:{ideal:640},height:{ideal:480}},{...base},true];
+  let last=null;
+  for(const v of tries){
+    try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false});break;}
+    catch(e){last=e;stream=null;if(e.name==='NotAllowedError'||e.name==='NotFoundError')break;}
+  }
+  if(!stream){log('Camera error: '+camErr(last));return;}
+  try{
     video=document.createElement('video');video.playsInline=true;video.muted=true;video.srcObject=stream;await video.play();
-    $('pbox').innerHTML='';$('pbox').appendChild(video);$('cam').textContent='Stop Camera';}
-  catch(e){log('Camera error: '+e.message+' (needs HTTPS or localhost)');}}
-function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;video=null;$('cam').textContent='Start Camera';}if(liveTimer)toggleLive(false);}
+    video.style.transform=mirror?'scaleX(-1)':'none';
+    $('pbox').innerHTML='';$('pbox').appendChild(video);$('pbox').appendChild(overlay);
+    $('cam').textContent='Stop Camera';
+    const t=stream.getVideoTracks()[0];
+    log('Camera on: '+(t.label||'camera')+' ('+video.videoWidth+'x'+video.videoHeight+')');
+    t.onended=()=>{log('Camera disconnected.');stopCam();};
+    try{localStorage.setItem('lwCam',camSel.value);}catch(e){}
+    await listCams();setTimeout(checkPicture,1200);
+  }catch(e){log('Camera error: '+camErr(e));stopCam(true);}}
+function stopCam(quiet){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  video=null;$('cam').textContent='Start Camera';
+  if(!quiet&&liveTimer)toggleLive(false);}
 $('cam').onclick=()=>stream?stopCam():startCam();
+camSel.onchange=()=>{if(stream)startCam();};
+$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';camSel.value='';log('Using '+(facing==='user'?'front':'back')+' camera.');if(stream)startCam();};
+$('rfr').onclick=async()=>{await listCams();log('Camera list refreshed ('+(camSel.options.length-1)+' found).');};
+$('mir').onchange=e=>{mirror=e.target.checked;if(video)video.style.transform=mirror?'scaleX(-1)':'none';};
+if(navigator.mediaDevices){navigator.mediaDevices.ondevicechange=listCams;listCams();}
 function snapBlob(){return new Promise(res=>{const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
   c.getContext('2d').drawImage(video,0,0);c.toBlob(res,'image/jpeg',0.92);});}
-$('snap').onclick=async()=>{if(!video){log('Start the camera first.');return;}
-  personBlob=await snapBlob();const url=URL.createObjectURL(personBlob);stopCam();show($('pbox'),url);log('Photo snapped.');};
+function flash(){overlay.style.transition='none';overlay.style.background='#fff';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{overlay.style.transition='background .4s';overlay.style.background='transparent';}));}
+$('snap').onclick=async()=>{
+  if(!video){log('Start the camera first.');return;}
+  for(let i=+$('timer').value;i>0;i--){overlay.textContent=i;await wait(1000);if(!video){overlay.textContent='';return;}}
+  overlay.textContent='';flash();
+  personBlob=await snapBlob();const url=URL.createObjectURL(personBlob);
+  await wait(150);stopCam();show($('pbox'),url);log('Photo snapped. Press Start Camera to retake.');};
+$('quick').onclick=async()=>{if(!stream){await startCam();if(!stream)return;await wait(1000);}$('snap').click();};
+$('dl').onclick=()=>{if(!personBlob){log('No photo to download yet.');return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(personBlob);a.download='my-photo.jpg';a.click();};
 
 // ---- space checker ----
 async function check(id){
@@ -121,10 +215,10 @@ const isImg=p=>isEditor(p)||/image|file/.test(comp(p));
 async function getClient(id){
   if(!clients[id]){const tok=$('tok').value.trim();clients[id]=await Client.connect(id,tok?{hf_token:tok}:{});}
   return clients[id];}
-async function tryOne(id){
+async function tryOne(id,pb,ib){
   log('Connecting to '+id+' ...');
   const app=await getClient(id);
-  const api=await app.view_api();
+  const api=apiCache[id]||(apiCache[id]=await app.view_api());
   const eps=Object.entries(api.named_endpoints||{}).filter(([n,e])=>e.parameters.filter(isImg).length>=2);
   if(!eps.length)throw new Error('no 2-image try-on endpoint');
   const [name,ep]=eps.find(([n])=>/try|wear|run|predict/i.test(n))||eps[0];
@@ -132,9 +226,10 @@ async function tryOne(id){
   for(const p of ep.parameters){
     const key=p.parameter_name;
     if(isImg(p)){
-      const blob=n===0?personBlob:itemBlob;n++;
+      const blob=n===0?pb:ib;n++;
       payload[key]=isEditor(p)?{background:handle_file(blob),layers:[],composite:null}:handle_file(blob);
     }else if(/textbox/.test(comp(p))&&!/negative/i.test(key)){payload[key]=$('desc').value||'clothing';}
+    else if(/number|slider/.test(comp(p))&&/step/i.test(key)){payload[key]=$('spd').value==='fast'?20:(p.parameter_default??30);}
     else if(!p.parameter_has_default){payload[key]=/checkbox/.test(comp(p))?true:/number|slider/.test(comp(p))?(/seed/i.test(key)?42:(p.parameter_default??30)):'';}
   }
   log(`Sending to ${id} (${name}) ...`);
@@ -142,27 +237,53 @@ async function tryOne(id){
   const url=(res.data||[]).map(d=>d?.url||(typeof d==='string'&&d.startsWith('http')?d:null)).find(Boolean);
   if(!url)throw new Error('no image returned');
   return url;}
-async function wear(){
+async function shrink(b){
+  const max=$('spd').value==='fast'?640:896;
+  try{const bm=await createImageBitmap(b),k=Math.min(1,max/Math.max(bm.width,bm.height));
+    if(k===1&&b.size<400000)return b;
+    const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+    c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));}
+  catch(e){return b;}}
+async function wear(fromLive){
   if(busy)return;
   if(!personBlob||!itemBlob){log('Upload/snap a person photo AND an item photo first.');return;}
   busy=true;$('wear').disabled=true;status('Working...');
+  const t0=performance.now();
+  const [pb,ib]=await Promise.all([shrink(personBlob),shrink(itemBlob)]);
   let ids;
   if($('space').value==='auto'){
     ids=[...PRESETS];let g=null;try{g=localStorage.getItem('lwGood');}catch(e){}
     if(g&&ids.includes(g))ids=[g,...ids.filter(x=>x!==g)]; // last working Space goes first
-  }else ids=[spaceId()];
+  }else ids=[spaceId()].filter(Boolean);
   let done=false;
+  const finish=(url,id)=>{show($('rbox'),url);log(`Done ✓ via ${id} in ${((performance.now()-t0)/1000).toFixed(1)}s`);
+    try{localStorage.setItem('lwGood',id);}catch(e){}done=true;};
+  if(ids.length>1){ // check all Spaces at the same time
+    const msgs=await Promise.all(ids.map(check));
+    ids=ids.filter((id,i)=>{const ok=/online|sleeping/.test(msgs[i]);if(!ok)log('Skipping - '+msgs[i]);return ok;});
+  }
+  const racers=($('race').checked&&!fromLive&&ids.length>1)?ids.slice(0,2):[];
+  if(racers.length){
+    log('Racing '+racers.join(' vs ')+' ...');
+    try{const r=await Promise.any(racers.map(id=>tryOne(id,pb,ib).then(url=>({id,url})).catch(e=>{log(id+' failed: '+(e.message||JSON.stringify(e)));throw e;})));finish(r.url,r.id);}
+    catch(e){log('Both racers failed.');}
+    ids=ids.filter(x=>!racers.includes(x));
+  }
   for(const id of ids){
-    if(!id)continue;
-    if(ids.length>1){const m=await check(id);if(!/online|sleeping/.test(m)){log('Skipping - '+m);continue;}}
-    try{const url=await tryOne(id);show($('rbox'),url);log('Done ✓ via '+id);
-      try{localStorage.setItem('lwGood',id);}catch(e){}done=true;break;}
+    if(done)break;
+    try{finish(await tryOne(id,pb,ib),id);}
     catch(e){log(id+' failed: '+(e.message||JSON.stringify(e)));if(ids.length>1)log('Trying next Space...');}
   }
   if(!done)log('No Space worked right now. Try again in a minute, or add a HF token.');
   status(done?'Ready':'Error');
   busy=false;$('wear').disabled=false;}
-$('wear').onclick=wear;
+$('wear').onclick=()=>wear(false);
+// warm up: connect to the last good Space in advance so the first click is faster
+async function warm(){try{let g=null;try{g=localStorage.getItem('lwGood');}catch(e){}
+  const id=$('space').value==='auto'?(g||PRESETS[0]):spaceId();if(!id)return;
+  const app=await getClient(id);apiCache[id]=await app.view_api();log('Warmed up '+id+' ✓');}catch(e){}}
+setTimeout(warm,800);
 
 // ---- live wear (auto snap) ----
 function toggleLive(on){
@@ -170,7 +291,7 @@ function toggleLive(on){
   if(!stream){log('Start the camera first.');return;}
   if(!itemBlob){log('Choose an item photo first.');return;}
   $('live').textContent='Live Wear: ON';log('Live Wear started.');
-  const tick=async()=>{if(busy||!video)return;personBlob=await snapBlob();await wear();};
+  const tick=async()=>{if(busy||!video)return;personBlob=await snapBlob();await wear(true);};
   tick();liveTimer=setInterval(tick,+$('int').value*1000);}
 $('live').onclick=()=>toggleLive();
 </script>
